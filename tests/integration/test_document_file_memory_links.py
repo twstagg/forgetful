@@ -70,13 +70,15 @@ async def _document(document_service, user_id, title="A document"):
 
 
 async def _file(file_service, user_id, filename="notes.txt"):
-    return await file_service.create_file(user_id, FileCreate(
+    # create_file returns a write result once file plugins exist; the stored File is inside.
+    write_result = await file_service.create_file(user_id, FileCreate(
         filename=filename,
         description="For link tests",
         data="aGVsbG8=",
         mime_type="text/plain",
         tags=[],
     ))
+    return write_result.file
 
 
 async def test_document_memories_returns_linked_memories(link_store):
