@@ -2003,7 +2003,9 @@ Add an acceptance criterion to a task.
 - `description` (required): Criterion description
 
 **Returns:**
-- Created criterion with `criterion_id`
+- Flat criterion object, with `plugin_warnings` only when nonempty when a Task Plugin is
+  configured. A before-save rejection raises `WRITE_PLUGIN_REJECTED`; an unavailable handler
+  raises `WRITE_PLUGIN_UNAVAILABLE`.
 
 **Example:**
 ```python
@@ -2026,7 +2028,9 @@ Mark an acceptance criterion as met or unmet.
 - `met` (required): Whether the criterion is met (`true`/`false`)
 
 **Returns:**
-- Updated criterion object
+- Updated criterion object, with `plugin_warnings` only when nonempty when a Task Plugin is
+  configured. A before-save rejection raises `WRITE_PLUGIN_REJECTED`; an unavailable handler
+  raises `WRITE_PLUGIN_UNAVAILABLE`.
 
 **Example:**
 ```python
@@ -2045,7 +2049,9 @@ Delete an acceptance criterion from a task.
 - `criterion_id` (required): Criterion ID
 
 **Returns:**
-- Confirmation of deletion
+- `{"success": true}`, with `plugin_warnings` only when nonempty when a Task Plugin is configured.
+  A before-save rejection raises `WRITE_PLUGIN_REJECTED`; an unavailable handler raises
+  `WRITE_PLUGIN_UNAVAILABLE`.
 
 **Example:**
 ```python
@@ -2061,7 +2067,9 @@ Add a dependency between tasks. The dependent task cannot proceed until the depe
 - `depends_on_task_id` (required): Task that must be completed first
 
 **Returns:**
-- Confirmation of dependency creation
+- Flat dependency object, with `plugin_warnings` only when nonempty when a Task Plugin is
+  configured. A before-save rejection raises `WRITE_PLUGIN_REJECTED`; an unavailable handler
+  raises `WRITE_PLUGIN_UNAVAILABLE`.
 
 **Example:**
 ```python
@@ -2084,7 +2092,9 @@ Remove a dependency between tasks.
 - `depends_on_task_id` (required): Task to remove as dependency
 
 **Returns:**
-- Confirmation of dependency removal
+- `{"success": true}`, with `plugin_warnings` only when nonempty when a Task Plugin is configured.
+  A before-save rejection raises `WRITE_PLUGIN_REJECTED`; an unavailable handler raises
+  `WRITE_PLUGIN_UNAVAILABLE`.
 
 **Example:**
 ```python
