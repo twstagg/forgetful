@@ -1219,6 +1219,7 @@ class SqliteMemoryRepository:
             importance_max: int | None = None,
             updated_from: datetime | None = None,
             updated_to: datetime | None = None,
+            memory_ids: list[int] | None = None,
     ) -> tuple[list[Memory], int]:
         """Get memories with pagination, sorting, and filtering.
 
@@ -1237,6 +1238,7 @@ class SqliteMemoryRepository:
             importance_max: Maximum importance score (optional)
             updated_from: Inclusive updated-at floor, normalized to UTC (optional)
             updated_to: Inclusive updated-at ceiling, normalized to UTC (optional)
+            memory_ids: Optional filter to only return these memory IDs
 
         Returns:
             Tuple of (memories, total_count) where total_count is count before pagination
@@ -1249,6 +1251,11 @@ class SqliteMemoryRepository:
         # Conditional obsolete filter
         if not include_obsolete:
             conditions.append(MemoryTable.is_obsolete.is_(False))
+
+        # Explicit id filter. Ownership above still applies, so ids the caller
+        # cannot read simply do not match.
+        if memory_ids is not None:
+            conditions.append(MemoryTable.id.in_(memory_ids))
 
         if importance_min is not None:
             conditions.append(MemoryTable.importance >= importance_min)
