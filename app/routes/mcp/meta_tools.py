@@ -71,6 +71,7 @@ _DISCOVER_CORE_SECTIONS = """\
     - list_documents: List documents with project/type/tags filter
     - update_document: Modify document fields
     - delete_document: Remove document
+    - get_document_memories: Get all memories linked to document
 
     **Entity Tools** - Real-world entities (people, orgs, devices)
     - create_entity: Create entity with type, aka (aliases), notes
@@ -117,7 +118,8 @@ _DISCOVER_FILE_SECTION = """
     - get_file: Retrieve file by ID with content
     - list_files: List files with project/mime_type/tags filters
     - update_file: Modify file metadata or content
-    - delete_file: Remove file"""
+    - delete_file: Remove file
+    - get_file_memories: Get all memories linked to file"""
 
 _DISCOVER_PLAN_SECTION = """
 
