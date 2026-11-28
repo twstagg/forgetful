@@ -93,6 +93,33 @@ def register(mcp: FastMCP):
             "offset": offset,
         })
 
+    @mcp.custom_route("/api/v1/tasks/resolve", methods=["GET"])
+    async def resolve_tasks(request: Request) -> JSONResponse:
+        """Resolve task IDs to titles.
+
+        Registered before /api/v1/tasks/{task_id} so the literal path wins. No
+        plan_id is required: dependency ids can point across plans.
+        """
+        try:
+            user = await get_user_from_request(request, mcp)
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=401)
+
+        try:
+            task_ids = parse_int_list_param(request.query_params, "ids", 100)
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+        if task_ids is None:
+            return JSONResponse({"error": "ids query param is required"}, status_code=400)
+
+        entries = await mcp.task_service.list_titles_by_ids(
+            user_id=user.id,
+            task_ids=task_ids,
+        )
+        return JSONResponse({
+            "tasks": [entry.model_dump(mode="json") for entry in entries],
+        })
+
     @mcp.custom_route("/api/v1/tasks/{task_id}", methods=["GET"])
     async def get_task(request: Request) -> JSONResponse:
         """Get task with criteria and dependency_ids."""
