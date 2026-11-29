@@ -1021,6 +1021,57 @@ These settings control the atomic memory system's behavior and constraints.
 
 ---
 
+## Source Fetch Configuration
+
+Settings for fetching a web page and extracting its readable text. Fetches are made only
+on an explicit request for one URL; nothing here runs on a schedule.
+
+The server is not the only way content arrives. A caller that has already rendered a page,
+or can reach material the server cannot, supplies the body and the server extracts from it
+without any outbound request. The settings below govern only the server's own fetches.
+
+### `SOURCE_FETCH_USER_AGENT`
+- **Default**: `forgetful-source-fetcher/1.0 (+https://github.com/ScottRBK/forgetful)`
+- **Description**: Identifying user agent sent with every request, including the robots.txt request
+- **Note**: The product token before the `/` is the name matched against robots.txt groups
+- **Example**: `SOURCE_FETCH_USER_AGENT="forgetful-source-fetcher/1.0 (+https://example.org/contact)"`
+
+### `SOURCE_FETCH_TIMEOUT_SECONDS`
+- **Default**: `10.0`
+- **Description**: Wall-clock timeout for a whole request, including the body read
+- **Example**: `SOURCE_FETCH_TIMEOUT_SECONDS=10`
+
+### `SOURCE_FETCH_MAX_BYTES`
+- **Default**: `2000000`
+- **Description**: Response body cap. A larger body is abandoned and reported as too large
+- **Example**: `SOURCE_FETCH_MAX_BYTES=2000000`
+
+### `SOURCE_FETCH_MAX_REDIRECTS`
+- **Default**: `5`
+- **Description**: Redirects followed before the fetch reports too many redirects
+- **Example**: `SOURCE_FETCH_MAX_REDIRECTS=5`
+
+### `SOURCE_FETCH_RESPECT_ROBOTS`
+- **Default**: `true`
+- **Description**: Whether robots.txt is consulted before the page is requested
+- **Note**: The settings below still apply when this is false
+- **Example**: `SOURCE_FETCH_RESPECT_ROBOTS=true`
+
+### `SOURCE_FETCH_ROBOTS_CACHE_SECONDS`
+- **Default**: `3600`
+- **Description**: How long parsed robots.txt rules are reused for one origin
+- **Example**: `SOURCE_FETCH_ROBOTS_CACHE_SECONDS=3600`
+
+### `SOURCE_FETCH_ALLOW_PRIVATE_ADDRESSES`
+- **Default**: `false`
+- **Description**: Permit requests to loopback, link-local, private and reserved addresses
+- **Purpose**: Fetching an internal wiki or a LAN host on a self-hosted deployment. Leave
+  it off when callers other than the owner can ask the server to fetch a URL
+- **Note**: Applies to the initial URL and to every redirect hop
+- **Example**: `SOURCE_FETCH_ALLOW_PRIVATE_ADDRESSES=false`
+
+---
+
 ## Skill Configuration
 
 These settings control the procedural memory (skills) feature.

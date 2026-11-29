@@ -180,6 +180,17 @@ class Settings(BaseSettings):
     FILE_DESCRIPTION_MAX_LENGTH: int = 5000
     FILE_TAGS_MAX_COUNT: int = 10
 
+    # Source Fetch Configuration (fetching a web page as a source record)
+    SOURCE_FETCH_USER_AGENT: str = (
+        "forgetful-source-fetcher/1.0 (+https://github.com/ScottRBK/forgetful)"
+    )
+    SOURCE_FETCH_TIMEOUT_SECONDS: float = Field(default=10.0, gt=0, allow_inf_nan=False)
+    SOURCE_FETCH_MAX_BYTES: int = Field(default=2_000_000, ge=1)
+    SOURCE_FETCH_MAX_REDIRECTS: int = Field(default=5, ge=0)
+    SOURCE_FETCH_RESPECT_ROBOTS: bool = True
+    SOURCE_FETCH_ALLOW_PRIVATE_ADDRESSES: bool = False
+    SOURCE_FETCH_ROBOTS_CACHE_SECONDS: int = Field(default=3600, ge=0)
+
     # Entity Configuration
     ENTITY_NAME_MAX_LENGTH: int = 200            # DB limit: String(200)
     ENTITY_TYPE_MAX_LENGTH: int = 100            # For custom entity types
