@@ -1303,6 +1303,7 @@ class DocumentToolAdapters:
         agent_id: str | None = None,
         agent_version: str | None = None,
         agent_model: str | None = None,
+        publication: dict | None = None,
     ) -> Document:
         """Adapter for create_document tool"""
         user = await get_user_from_auth(ctx)
@@ -1324,6 +1325,7 @@ class DocumentToolAdapters:
             agent_id=agent_id,
             agent_version=agent_version,
             agent_model=agent_model,
+            publication=publication,
         )
 
         try:
@@ -1389,6 +1391,7 @@ class DocumentToolAdapters:
         agent_id: str | None = None,
         agent_version: str | None = None,
         agent_model: str | None = None,
+        publication: dict | None = None,
     ) -> Document:
         """Adapter for update_document tool"""
         user = await get_user_from_auth(ctx)
@@ -1410,6 +1413,7 @@ class DocumentToolAdapters:
             agent_id=agent_id,
             agent_version=agent_version,
             agent_model=agent_model,
+            publication=publication,
         )
 
         document_data = DocumentUpdate(**updated_dict)
@@ -2382,6 +2386,7 @@ class FileToolAdapters:
         agent_id: str | None = None,
         agent_version: str | None = None,
         agent_model: str | None = None,
+        publication: dict | None = None,
     ):
         """Adapter for create_file tool"""
         from app.models.file_models import FileCreate
@@ -2404,6 +2409,7 @@ class FileToolAdapters:
             agent_id=agent_id,
             agent_version=agent_version,
             agent_model=agent_model,
+            publication=publication,
         )
 
         try:
@@ -2468,6 +2474,7 @@ class FileToolAdapters:
         agent_id: str | None = None,
         agent_version: str | None = None,
         agent_model: str | None = None,
+        publication: dict | None = None,
     ):
         """Adapter for update_file tool"""
         from app.models.file_models import FileUpdate
@@ -2490,6 +2497,7 @@ class FileToolAdapters:
             agent_id=agent_id,
             agent_version=agent_version,
             agent_model=agent_model,
+            publication=publication,
         )
 
         file_data = FileUpdate(**updated_dict)

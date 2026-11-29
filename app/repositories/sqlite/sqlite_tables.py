@@ -623,6 +623,7 @@ class DocumentsTable(Base):
     agent_id: Mapped[str] = mapped_column(Text, nullable=True)
     agent_version: Mapped[str] = mapped_column(Text, nullable=True)
     agent_model: Mapped[str] = mapped_column(Text, nullable=True)
+    publication: Mapped[dict] = mapped_column(JSON, nullable=True)
 
     # Timestamps
     created_at: Mapped[datetime] = mapped_column(
@@ -691,6 +692,7 @@ class FilesTable(Base):
     agent_id: Mapped[str] = mapped_column(Text, nullable=True)
     agent_version: Mapped[str] = mapped_column(Text, nullable=True)
     agent_model: Mapped[str] = mapped_column(Text, nullable=True)
+    publication: Mapped[dict] = mapped_column(JSON, nullable=True)
 
     # Timestamps
     created_at: Mapped[datetime] = mapped_column(

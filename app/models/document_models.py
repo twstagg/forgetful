@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.config.settings import settings
+from app.models.publication_models import Publication
 
 
 class DocumentCreate(BaseModel):
@@ -74,6 +75,14 @@ class DocumentCreate(BaseModel):
     agent_id: str | None = Field(default=None, max_length=100, description="Agent identity")
     agent_version: str | None = Field(default=None, max_length=50, description="Agent version")
     agent_model: str | None = Field(default=None, max_length=100, description="LLM model used")
+
+    publication: Publication | None = Field(
+        default=None,
+        description=(
+            "Bibliographic details for the work this record captures: title, authors, year, "
+            "edition, publisher, identifiers such as a DOI, and a locator inside the work"
+        ),
+    )
 
     @field_validator("source_files")
     @classmethod
@@ -191,6 +200,11 @@ class DocumentUpdate(BaseModel):
     agent_id: str | None = Field(default=None, max_length=100, description="New agent identity. Unchanged if null.")
     agent_version: str | None = Field(default=None, max_length=50, description="New agent version. Unchanged if null.")
     agent_model: str | None = Field(default=None, max_length=100, description="New LLM model. Unchanged if null.")
+
+    publication: Publication | None = Field(
+        default=None,
+        description="New bibliographic details. Unchanged if null.",
+    )
 
     @field_validator("source_files")
     @classmethod

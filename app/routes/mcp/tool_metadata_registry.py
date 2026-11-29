@@ -1362,6 +1362,12 @@ def register_document_tools_metadata(
                 {"name": "agent_id", "type": "Optional[str]", "description": "Agent identity for provenance tracking", "required": False, "default": None, "example": "CodeAgentUltra"},
                 {"name": "agent_version", "type": "Optional[str]", "description": "Agent version for provenance tracking", "required": False, "default": None, "example": "1.0"},
                 {"name": "agent_model", "type": "Optional[str]", "description": "LLM model used for provenance tracking", "required": False, "default": None, "example": "claude-sonnet-4-6"},
+                {"name": "publication", "type": "Optional[dict]",
+                 "description": 'Bibliographic details for the work: title, authors (list), year, edition, publisher, identifiers (map such as {"doi": "..."}) and locator (section, control or page inside the work)',
+                 "required": False, "default": None,
+                 "example": {"title": "Security and Privacy Controls", "year": 2020,
+                             "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"},
+                             "locator": "AC-2"}},
             ],
             "returns": (
                 "Flat Document object after create, with plugin_warnings only when nonempty. "
@@ -1425,6 +1431,12 @@ def register_document_tools_metadata(
                 {"name": "agent_id", "type": "Optional[str]", "description": "Agent identity for provenance tracking", "required": False, "default": None, "example": "CodeAgentUltra"},
                 {"name": "agent_version", "type": "Optional[str]", "description": "Agent version for provenance tracking", "required": False, "default": None, "example": "1.0"},
                 {"name": "agent_model", "type": "Optional[str]", "description": "LLM model used for provenance tracking", "required": False, "default": None, "example": "claude-sonnet-4-6"},
+                {"name": "publication", "type": "Optional[dict]",
+                 "description": 'Bibliographic details for the work: title, authors (list), year, edition, publisher, identifiers (map such as {"doi": "..."}) and locator (section, control or page inside the work)',
+                 "required": False, "default": None,
+                 "example": {"title": "Security and Privacy Controls", "year": 2020,
+                             "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"},
+                             "locator": "AC-2"}},
             ],
             "returns": (
                 "Flat Document object after update, with plugin_warnings only when nonempty. "
@@ -2258,6 +2270,12 @@ def register_file_tools_metadata(
                 {"name": "agent_id", "type": "Optional[str]", "description": "Agent identity for provenance tracking", "required": False, "default": None, "example": "CodeAgentUltra"},
                 {"name": "agent_version", "type": "Optional[str]", "description": "Agent version for provenance tracking", "required": False, "default": None, "example": "1.0"},
                 {"name": "agent_model", "type": "Optional[str]", "description": "LLM model used for provenance tracking", "required": False, "default": None, "example": "claude-sonnet-4-6"},
+                {"name": "publication", "type": "Optional[dict]",
+                 "description": 'Bibliographic details for the work: title, authors (list), year, edition, publisher, identifiers (map such as {"doi": "..."}) and locator (section, control or page inside the work)',
+                 "required": False, "default": None,
+                 "example": {"title": "Security and Privacy Controls", "year": 2020,
+                             "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"},
+                             "locator": "AC-2"}},
             ],
             "returns": (
                 "Flat File object after create, with plugin_warnings only when nonempty. "
@@ -2320,6 +2338,12 @@ def register_file_tools_metadata(
                 {"name": "agent_id", "type": "Optional[str]", "description": "Agent identity for provenance tracking", "required": False, "default": None, "example": "CodeAgentUltra"},
                 {"name": "agent_version", "type": "Optional[str]", "description": "Agent version for provenance tracking", "required": False, "default": None, "example": "1.0"},
                 {"name": "agent_model", "type": "Optional[str]", "description": "LLM model used for provenance tracking", "required": False, "default": None, "example": "claude-sonnet-4-6"},
+                {"name": "publication", "type": "Optional[dict]",
+                 "description": 'Bibliographic details for the work: title, authors (list), year, edition, publisher, identifiers (map such as {"doi": "..."}) and locator (section, control or page inside the work)',
+                 "required": False, "default": None,
+                 "example": {"title": "Security and Privacy Controls", "year": 2020,
+                             "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"},
+                             "locator": "AC-2"}},
             ],
             "returns": (
                 "Flat File object after update, with plugin_warnings only when nonempty. "

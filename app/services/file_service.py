@@ -14,6 +14,7 @@ from app.config.settings import settings
 from app.exceptions import NotFoundError
 from app.models.activity_models import ActionType, ActivityEvent, ActorType, EntityType
 from app.models.file_models import File, FileCreate, FileSummary, FileUpdate
+from app.models.publication_models import Publication
 from app.models.write_plugin_models import (
     FileDeletedRequest,
     FileDeleteResult,
@@ -123,13 +124,17 @@ class FileService:
         file_data = apply_provenance_defaults(file_data)
         plugin_warnings = []
         if self._write_plugin and self._write_plugin.has_before("create"):
+            proposed_data = file_data.model_dump(include=set(FileCreate.model_fields))
+            # As on update: model_dump flattens the nested record, so restore the model.
+            publication = proposed_data.get("publication")
+            proposed_data["publication"] = (
+                Publication.model_validate(publication) if publication else None
+            )
             plugin_warnings = await self._write_plugin.before_save(FileWriteRequest(
                 operation="create", user_id=user_id, submitted=submitted, previous=None,
                 # model_construct: the caller already validated, and re-validating
                 # would decode the whole base64 payload a second time.
-                proposed=FileCreate.model_construct(
-                    **file_data.model_dump(include=set(FileCreate.model_fields)),
-                ),
+                proposed=FileCreate.model_construct(**proposed_data),
             ))
         file = await self.file_repo.create_file(
             user_id=user_id,
@@ -410,6 +415,12 @@ class FileService:
             # model_construct avoids re-decoding ``data``; both inputs are validated.
             proposed_data = existing_file.model_dump(include=set(FileCreate.model_fields))
             proposed_data.update(file_data.model_dump(exclude_unset=True))
+            # model_dump turns the nested record into a dict; restore the model so the
+            # plugin sees the same type on update as on create.
+            publication = proposed_data.get("publication")
+            proposed_data["publication"] = (
+                Publication.model_validate(publication) if publication else None
+            )
             proposed = FileCreate.model_construct(**proposed_data)
             plugin_warnings = await self._write_plugin.before_save(FileWriteRequest(
                 operation="update", user_id=user_id, submitted=submitted,

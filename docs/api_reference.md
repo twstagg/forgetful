@@ -898,9 +898,23 @@ Create a new document.
   "description": "Brief description",
   "content": "Full document content...",
   "document_type": "analysis",
-  "tags": ["tag1"]
+  "tags": ["tag1"],
+  "publication": {
+    "title": "Security and Privacy Controls for Information Systems and Organizations",
+    "authors": ["Joint Task Force"],
+    "year": 2020,
+    "edition": "Revision 5",
+    "publisher": "National Institute of Standards and Technology",
+    "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"},
+    "locator": "AC-2 Account Management"
+  }
 }
 ```
+
+`publication` is optional and holds the bibliographic details of the work: `title`,
+`authors` (list), `year`, `edition`, `publisher`, `identifiers` (a map from scheme such as
+`doi` or `isbn` to value) and `locator`, the position inside the work. Unknown keys are
+rejected with HTTP 400, as is any value outside its bound.
 
 **Response:** Flat document object, with `plugin_warnings` only when nonempty. Before-save
 rejections return HTTP 400; unavailable before-save returns HTTP 503.
@@ -1046,6 +1060,9 @@ owned by another user, returns HTTP 404.
 ### POST /api/v1/files
 
 Create a file.
+
+The request body accepts the same optional `publication` object as documents, for a work
+held as bytes. A malformed record is rejected with HTTP 400.
 
 Successful responses (201) stay flat file objects and add `plugin_warnings` only when nonempty
 when a File Plugin is registered. Before-save rejections return 400; unavailable before-save

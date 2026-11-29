@@ -803,6 +803,10 @@ Create a document for long-form content.
 - `description` (optional): Document description
 - `tags` (optional): Categorization tags
 - `project_id` (optional): Link to project
+- `publication` (optional): Bibliographic details of the work, as an object with `title`,
+  `authors` (list), `year`, `edition`, `publisher`, `identifiers` (map such as
+  `{"doi": "10.6028/NIST.SP.800-53r5"}`) and `locator` (section, control or page inside the
+  work). Unknown keys are rejected
 
 **Returns:**
 - Flat document object after create, with `plugin_warnings` only when nonempty. Before-save

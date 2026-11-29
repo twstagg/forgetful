@@ -37,6 +37,7 @@ def build_document_row(user_id: UUID, document_data: DocumentCreate) -> Document
         agent_id=document_data.agent_id,
         agent_version=document_data.agent_version,
         agent_model=document_data.agent_model,
+        publication=_publication_dump(document_data.publication),
     )
 
 
@@ -82,6 +83,7 @@ def build_file_row(user_id: UUID, file_data: FileCreate) -> FilesTable:
         agent_id=file_data.agent_id,
         agent_version=file_data.agent_version,
         agent_model=file_data.agent_model,
+        publication=_publication_dump(file_data.publication),
     )
 
 
@@ -132,4 +134,10 @@ def file_model(file_table: FilesTable) -> File:
         agent_id=file_table.agent_id,
         agent_version=file_table.agent_version,
         agent_model=file_table.agent_model,
+        publication=file_table.publication,
     )
+
+def _publication_dump(publication) -> dict | None:
+    """Store the validated publication record as JSON, or null when absent."""
+    return publication.model_dump(exclude_none=True) if publication is not None else None
+
