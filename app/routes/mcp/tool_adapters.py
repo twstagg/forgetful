@@ -1526,6 +1526,72 @@ def create_document_adapters(
 
 
 # ============================================================================
+# Supplied Source Tool Adapters
+# ============================================================================
+
+
+class SourceCaptureToolAdapters:
+    """Wraps the supplied-source service as a registry-compatible callable"""
+
+    def __init__(self, source_capture_service, user_service: UserService):
+        self.source_capture_service = source_capture_service
+        self.user_service = user_service
+
+    async def capture_supplied_source(
+        self,
+        url: str,
+        body: str,
+        ctx: Context,
+        content_type: str | None = "text/html",
+        charset: str | None = None,
+        final_url: str | None = None,
+        status_code: int | None = None,
+        title: str | None = None,
+        description: str | None = None,
+        tags: list[str] | None = None,
+        project_id: int | None = None,
+    ) -> dict:
+        """Adapter for capture_supplied_source tool.
+
+        Content outcomes come back as a payload rather than an exception, because a caller
+        needs the status to tell an unusable page from a bad request.
+        """
+        from app.models.source_capture_models import (
+            SuppliedSourceRequest,
+            SuppliedSourceResponse,
+        )
+
+        user = await get_user_from_auth(ctx)
+        supplied = SuppliedSourceRequest(
+            url=url,
+            body=body,
+            content_type=content_type,
+            charset=charset,
+            final_url=final_url,
+            status_code=status_code,
+            title=title,
+            description=description,
+            tags=tags or [],
+            project_id=project_id,
+        )
+        result, document, plugin_warnings = await self.source_capture_service.capture(
+            user_id=user.id, request=supplied,
+        )
+        response = SuppliedSourceResponse.from_outcome(
+            result,
+            document_id=document.id if document is not None else None,
+            plugin_warnings=plugin_warnings,
+        )
+        return response.model_dump(mode="json")
+
+
+def create_source_capture_adapters(source_capture_service, user_service: UserService) -> dict[str, Any]:
+    """Create supplied-source tool adapters and return as dict"""
+    adapters = SourceCaptureToolAdapters(source_capture_service, user_service)
+    return {"capture_supplied_source": adapters.capture_supplied_source}
+
+
+# ============================================================================
 # Entity Tool Adapters
 # ============================================================================
 

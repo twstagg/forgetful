@@ -933,6 +933,42 @@ Delete a document.
 **Response:** `{"success": true}` with `plugin_warnings` only when nonempty. Before-save
 rejections return HTTP 400; unavailable before-save returns HTTP 503.
 
+### POST /api/v1/sources/supplied
+
+Store a page the caller already retrieved. The server does not request the URL: it
+classifies and extracts the supplied body with the same code a fetch uses, then stores the
+text as a document.
+
+**Request Body:**
+```json
+{
+  "url": "https://example.com/article",
+  "body": "<html><body><article><p>Rendered by a browser.</p></article></body></html>",
+  "content_type": "text/html",
+  "charset": "utf-8",
+  "final_url": "https://example.com/article",
+  "status_code": 200,
+  "title": "Optional title override",
+  "description": "Optional description override",
+  "tags": ["source"],
+  "project_id": null
+}
+```
+
+`url` and `body` are required. The body is capped by `FILE_MAX_SIZE_BYTES`, and the
+extracted text still has to fit the document content limit.
+
+**Responses:**
+- `201` when the content was stored. The payload is the capture result plus `document_id`,
+  and the stored document records `retrieved_via: "client_supply"`.
+- `400` when the request is malformed: invalid JSON, a body over the limit, extracted text
+  over the document limit, or a `url` that is not absolute `http`/`https` (the payload then
+  carries `status: "invalid_url"`).
+- `422` when the request is well formed and the content cannot be stored. The payload has
+  the same shape with `status` set to `unsupported_content_type`, `bot_wall`, `paywall` or
+  `extraction_empty`, and `document_id` null.
+- `401`, `404` and `503` as for the other write routes.
+
 ---
 
 ## Code Artifacts

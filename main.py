@@ -33,6 +33,7 @@ from app.routes.api import (
     plans,
     projects,
     skills,
+    sources,
     tasks,
 )
 from app.routes.mcp import meta_tools
@@ -67,6 +68,7 @@ async def lifespan(app):
     mcp.project_service = services.project
     mcp.code_artifact_service = services.code_artifact
     mcp.document_service = services.document
+    mcp.source_capture_service = services.source_capture
     mcp.entity_service = services.entity
     mcp.graph_service = services.graph
     mcp.activity_service = services.activity
@@ -135,6 +137,7 @@ memories.register(mcp)
 entities.register(mcp)
 projects.register(mcp)
 documents.register(mcp)
+sources.register(mcp)
 code_artifacts.register(mcp)
 graph.register(mcp)
 activity.register(mcp)

@@ -38,6 +38,7 @@ def build_document_row(user_id: UUID, document_data: DocumentCreate) -> Document
         agent_version=document_data.agent_version,
         agent_model=document_data.agent_model,
         publication=_publication_dump(document_data.publication),
+        retrieved_via=document_data.retrieved_via,
     )
 
 

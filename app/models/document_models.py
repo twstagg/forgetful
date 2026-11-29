@@ -4,6 +4,7 @@ Documents store long-form text content, documentation, reports, and analysis
 that can be referenced by memories for knowledge management.
 """
 from datetime import UTC, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -81,6 +82,13 @@ class DocumentCreate(BaseModel):
         description=(
             "Bibliographic details for the work this record captures: title, authors, year, "
             "edition, publisher, identifiers such as a DOI, and a locator inside the work"
+        ),
+    )
+    retrieved_via: Literal["server_fetch", "client_supply"] | None = Field(
+        default=None,
+        description=(
+            "Who did the network work: 'server_fetch' when this server requested the URL, "
+            "'client_supply' when a caller supplied the body"
         ),
     )
 
@@ -204,6 +212,10 @@ class DocumentUpdate(BaseModel):
     publication: Publication | None = Field(
         default=None,
         description="New bibliographic details. Unchanged if null.",
+    )
+    retrieved_via: Literal["server_fetch", "client_supply"] | None = Field(
+        default=None,
+        description="New retrieval method. Unchanged if null.",
     )
 
     @field_validator("source_files")

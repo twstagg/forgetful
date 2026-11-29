@@ -56,6 +56,7 @@ from app.routes.api import (
     plans,
     projects,
     skills,
+    sources,
     tasks,
 )
 from app.routes.mcp import meta_tools
@@ -221,6 +222,9 @@ async def build_sqlite_app(embedding_adapter, reranker_adapter, enabled_features
             project_service = ProjectService(project_repository, event_bus=None)
             code_artifact_service = CodeArtifactService(code_artifact_repository, event_bus=None)
             document_service = DocumentService(document_repository, event_bus=None)
+            from app.repositories.fetching.web_source_fetcher import capture_supplied
+            from app.services.source_capture_service import SourceCaptureService
+            source_capture_service = SourceCaptureService(document_service, capture=capture_supplied)
             entity_service = EntityService(entity_repository, event_bus=None)
 
             # Feature-flagged services
@@ -254,6 +258,7 @@ async def build_sqlite_app(embedding_adapter, reranker_adapter, enabled_features
             mcp.project_service = project_service
             mcp.code_artifact_service = code_artifact_service
             mcp.document_service = document_service
+            mcp.source_capture_service = source_capture_service
             mcp.entity_service = entity_service
             mcp.graph_service = graph_service
             mcp.activity_service = activity_service
@@ -287,6 +292,7 @@ async def build_sqlite_app(embedding_adapter, reranker_adapter, enabled_features
                 task_service=task_service,
                 file_service=file_service,
                 skill_service=skill_service,
+                source_capture_service=source_capture_service,
             )
 
             # Resolve instance-level scope ceiling
@@ -307,6 +313,7 @@ async def build_sqlite_app(embedding_adapter, reranker_adapter, enabled_features
         entities.register(mcp)
         projects.register(mcp)
         documents.register(mcp)
+        sources.register(mcp)
         code_artifacts.register(mcp)
         graph.register(mcp)
         activity.register(mcp)

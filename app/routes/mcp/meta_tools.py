@@ -74,6 +74,7 @@ _DISCOVER_CORE_SECTIONS = """\
     - update_document: Modify document fields
     - delete_document: Remove document
     - get_document_memories: Get all memories linked to document
+    - capture_supplied_source: Store a page the caller already retrieved and rendered
 
     **Entity Tools** - Real-world entities (people, orgs, devices)
     - create_entity: Create entity with type, aka (aliases), notes

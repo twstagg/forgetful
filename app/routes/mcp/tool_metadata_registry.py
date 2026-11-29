@@ -981,6 +981,7 @@ def register_all_tools_metadata(
     task_service=None,
     file_service=None,
     skill_service=None,
+    source_capture_service=None,
 ):
     """Register all tool metadata and implementations
 
@@ -997,6 +998,7 @@ def register_all_tools_metadata(
         task_service: TaskService instance (optional, behind PLANNING_ENABLED)
         file_service: FileService instance (optional, behind FILES_ENABLED)
         skill_service: SkillService instance (optional, behind SKILLS_ENABLED)
+        source_capture_service: SourceCaptureService instance (optional)
     """
     logger.info("Starting tool registration")
 
@@ -1040,6 +1042,13 @@ def register_all_tools_metadata(
         file_adapters = create_file_adapters(file_service, user_service)
         register_file_tools_metadata(registry, file_adapters)
         logger.info("File tools registered")
+
+    # Conditionally register supplied-source tools
+    if source_capture_service is not None:
+        from app.routes.mcp.tool_adapters import create_source_capture_adapters
+        source_adapters = create_source_capture_adapters(source_capture_service, user_service)
+        register_source_capture_tools_metadata(registry, source_adapters)
+        logger.info("Supplied source tools registered")
 
     # Conditionally register skill tools (behind SKILLS_ENABLED)
     if skill_service is not None:
@@ -1533,6 +1542,73 @@ def register_document_tools_metadata(
         )
 
     logger.info(f"Registered {len(tools)} document tools")
+
+
+# ============================================================================
+# Supplied Source Tools Metadata
+# ============================================================================
+
+
+def register_source_capture_tools_metadata(
+    registry: ToolRegistry,
+    adapters: dict[str, Any],
+):
+    """Register supplied-source tool metadata and implementations"""
+    tools = [
+        {
+            "name": "capture_supplied_source",
+            "mutates": True,
+            "description": (
+                "Store a page the caller already retrieved, instead of asking the server to "
+                "fetch it. Use it for pages that need a browser to render, or that only the "
+                "caller's network can reach. The server extracts text and metadata from the "
+                "supplied body and stores it as a document"
+            ),
+            "parameters": [
+                {"name": "url", "type": "str", "description": "URL the content came from", "required": True, "example": "https://example.com/article"},
+                {"name": "body", "type": "str", "description": "Page body as the caller saw it: HTML or plain text", "required": True, "example": "<html><body><article><p>Rendered by a browser.</p></article></body></html>"},
+                {"name": "ctx", "type": "Context", "description": "FastMCP Context (automatically injected)", "required": True},
+                {"name": "content_type", "type": "Optional[str]", "description": "Declared media type", "required": False, "default": "text/html", "example": "text/html"},
+                {"name": "charset", "type": "Optional[str]", "description": "Declared charset", "required": False, "default": None, "example": "utf-8"},
+                {"name": "final_url", "type": "Optional[str]", "description": "URL after redirects", "required": False, "default": None, "example": "https://example.com/article?after=redirect"},
+                {"name": "status_code", "type": "Optional[int]", "description": "HTTP status the caller saw", "required": False, "default": None, "example": 200},
+                {"name": "title", "type": "Optional[str]", "description": "Override for the stored document title", "required": False, "default": None, "example": "Article title"},
+                {"name": "description", "type": "Optional[str]", "description": "Override for the stored document description", "required": False, "default": None, "example": "Captured from a browser session"},
+                {"name": "tags", "type": "Optional[List[str]]", "description": "Tags for the stored document", "required": False, "default": None, "example": ["source"]},
+                {"name": "project_id", "type": "Optional[int]", "description": "Project for the stored document", "required": False, "default": None, "example": 1},
+            ],
+            "returns": (
+                "Dictionary with status, metadata, text, detail, document_id and plugin_warnings. "
+                "document_id is set only when the content was stored, which happens only when "
+                "status is 'fetched'. Other statuses describe the content rather than the request: "
+                "unsupported_content_type, bot_wall, paywall or extraction_empty. A malformed "
+                "request raises instead"
+            ),
+            "examples": [
+                'execute_forgetful_tool("capture_supplied_source", {"url": "https://example.com/a", "body": "<html><body><p>Rendered.</p></body></html>"})',
+                (
+                    '# Returns: {"status": "fetched", "document_id": 12, "text": "Rendered.", '
+                    '"metadata": {"requested_url": "https://example.com/a", '
+                    '"retrieved_via": "client_supply", ...}, ...}'
+                ),
+            ],
+            "tags": ["source", "capture", "document", "create"],
+        },
+    ]
+
+    for tool_def in tools:
+        register_simplified_tool(
+            registry=registry,
+            name=tool_def["name"],
+            category=ToolCategory.DOCUMENT,
+            description=tool_def["description"],
+            parameters=tool_def["parameters"],
+            returns=tool_def["returns"],
+            implementation=adapters[tool_def["name"]],
+            examples=tool_def["examples"],
+            tags=tool_def["tags"],
+            mutates=tool_def["mutates"],
+        )
 
 
 # ============================================================================

@@ -55,6 +55,7 @@ from app.routes.api import (
     plans,
     projects,
     skills,
+    sources,
     tasks,
 )
 from app.routes.mcp import meta_tools
@@ -416,6 +417,9 @@ async def postgres_app(
         project_service = ProjectService(repos["project"], event_bus=event_bus)
         code_artifact_service = CodeArtifactService(repos["code_artifact"], event_bus=event_bus)
         document_service = DocumentService(repos["document"], event_bus=event_bus)
+        from app.repositories.fetching.web_source_fetcher import capture_supplied
+        from app.services.source_capture_service import SourceCaptureService
+        source_capture_service = SourceCaptureService(document_service, capture=capture_supplied)
         entity_service = EntityService(repos["entity"], event_bus=event_bus)
         # Conditionally create file service behind FILES_ENABLED
         file_service = None
@@ -448,6 +452,7 @@ async def postgres_app(
         mcp.project_service = project_service
         mcp.code_artifact_service = code_artifact_service
         mcp.document_service = document_service
+        mcp.source_capture_service = source_capture_service
         mcp.entity_service = entity_service
         mcp.graph_service = graph_service
         mcp.activity_service = activity_service
@@ -479,6 +484,7 @@ async def postgres_app(
             task_service=task_service,
             file_service=file_service,
             skill_service=skill_service,
+            source_capture_service=source_capture_service,
         )
 
         try:
@@ -496,6 +502,7 @@ async def postgres_app(
     entities.register(mcp)
     projects.register(mcp)
     documents.register(mcp)
+    sources.register(mcp)
     code_artifacts.register(mcp)
     graph.register(mcp)
     activity.register(mcp)

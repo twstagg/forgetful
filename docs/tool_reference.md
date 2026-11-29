@@ -913,6 +913,39 @@ Retrieve complete document by ID.
 doc = execute_forgetful_tool("get_document", {"document_id": 89})
 ```
 
+### `capture_supplied_source`
+
+Store a page the caller already retrieved, instead of asking the server to fetch it. Use it
+for a page that needs a browser to render, or for content only the caller's network can
+reach. The server runs the supplied body through the same classification and extraction as
+a fetch and stores the text as a document.
+
+**Parameters:**
+- `url` (required): URL the content came from
+- `body` (required): Page body as the caller saw it, HTML or plain text
+- `content_type` (optional): Declared media type (default `text/html`)
+- `charset` (optional): Declared charset
+- `final_url` (optional): URL after redirects
+- `status_code` (optional): HTTP status the caller saw
+- `title`, `description` (optional): Overrides for the stored document
+- `tags`, `project_id` (optional): Applied to the stored document
+
+**Returns:**
+- The capture result: `status`, `metadata`, `text`, `detail`, `document_id` and
+  `plugin_warnings`. `metadata.retrieved_via` is `client_supply`, and `document_id` is set
+  only when the content was stored, which is only when `status` is `fetched`.
+- Content that cannot be stored comes back with a status rather than an exception:
+  `unsupported_content_type`, `bot_wall`, `paywall`, `extraction_empty` or `invalid_url`.
+
+**Example:**
+```python
+execute_forgetful_tool(
+    "capture_supplied_source",
+    {"url": "https://example.com/a", "body": "<html><body><p>Rendered.</p></body></html>"}
+)
+# Returns: {"status": "fetched", "document_id": 12, "metadata": {"retrieved_via": "client_supply", ...}, ...}
+```
+
 ### `get_document_memories`
 
 Get every memory directly linked to a document.

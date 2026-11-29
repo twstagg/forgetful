@@ -4,6 +4,7 @@ The types here describe one fetch attempt. Every attempt produces a result, incl
 the attempts that failed, because callers work through batches of URLs and a failure
 for one URL must not discard the rest of the batch.
 """
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Literal
@@ -102,3 +103,21 @@ class SourceFetchResult(BaseModel):
         default=None,
         description="Short reason for the status, for logging and counting",
     )
+
+
+@dataclass(frozen=True)
+class SuppliedPage:
+    """A page a caller already rendered or fetched, handed over as bytes.
+
+    Use this when the server should not request the URL: a page behind a script-rendered
+    front end, a page that needs the caller's network position, or content the caller is
+    authorised to read and the server is not. The server extracts text and metadata from
+    these bytes exactly as it would from a response it fetched itself.
+    """
+
+    source_url: str
+    body: str | bytes
+    content_type: str | None = "text/html"
+    charset: str | None = None
+    final_url: str | None = None
+    status_code: int | None = None

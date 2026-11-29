@@ -39,6 +39,7 @@ from app.models.source_fetch_models import (
     SourceFetchResult,
     SourceFetchStatus,
     SourceMetadata,
+    SuppliedPage,
 )
 from app.repositories.fetching.html_extraction import extract
 from app.repositories.fetching.http_transport import HttpPageTransport
@@ -347,24 +348,6 @@ def interpret_response(
         status=SourceFetchStatus.FETCHED, metadata=metadata, text=page.text,
     )
 
-
-
-@dataclass(frozen=True)
-class SuppliedPage:
-    """A page a caller already rendered or fetched, handed over as bytes.
-
-    Use this when the server should not request the URL: a page behind a script-rendered
-    front end, a page that needs the caller's network position, or content the caller is
-    authorised to read and the server is not. The server extracts text and metadata from
-    these bytes exactly as it would from a response it fetched itself.
-    """
-
-    source_url: str
-    body: str | bytes
-    content_type: str | None = "text/html"
-    charset: str | None = None
-    final_url: str | None = None
-    status_code: int | None = None
 
 
 def capture_supplied(page: SuppliedPage) -> SourceFetchResult:

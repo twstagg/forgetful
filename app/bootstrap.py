@@ -202,6 +202,7 @@ class Services:
     project: Any
     code_artifact: Any
     document: Any
+    source_capture: Any
     entity: Any
     graph: Any
     activity: Any
@@ -375,6 +376,13 @@ async def build_runtime() -> Runtime:
         document_service = DocumentService(
             repos["document"], event_bus=event_bus, write_plugin=document_write_plugin,
         )
+        # The capture adapter lives in the repository package, so it is passed in here rather
+        # than imported by the service, which must not depend on integrations.
+        from app.repositories.fetching.web_source_fetcher import capture_supplied
+        from app.services.source_capture_service import SourceCaptureService
+        source_capture_service = SourceCaptureService(
+            document_service, capture=capture_supplied,
+        )
         entity_service = EntityService(
             repos["entity"], event_bus=event_bus, write_plugin=entity_write_plugin,
             relationship_plugin=relationship_plugin,
@@ -445,6 +453,7 @@ async def build_runtime() -> Runtime:
             task_service=task_service,
             file_service=file_service,
             skill_service=skill_service,
+            source_capture_service=source_capture_service,
         )
 
         categories = registry.list_categories()
@@ -464,6 +473,7 @@ async def build_runtime() -> Runtime:
             project=project_service,
             code_artifact=code_artifact_service,
             document=document_service,
+            source_capture=source_capture_service,
             entity=entity_service,
             graph=graph_service,
             activity=activity_service,

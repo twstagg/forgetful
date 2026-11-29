@@ -621,6 +621,7 @@ class DocumentsTable(Base):
     agent_version: Mapped[str] = mapped_column(Text, nullable=True)
     agent_model: Mapped[str] = mapped_column(Text, nullable=True)
     publication: Mapped[dict] = mapped_column(JSONB, nullable=True)
+    retrieved_via: Mapped[str] = mapped_column(String(20), nullable=True)
 
     # Timestamps
     created_at: Mapped[datetime] = mapped_column(
