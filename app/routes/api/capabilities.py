@@ -84,6 +84,9 @@ def register(mcp: FastMCP):
                 "files": settings.FILES_ENABLED,
                 "ui": settings.UI_ENABLED,
                 "activity_stream": settings.ACTIVITY_ENABLED,
+                # Whether REST writes are accepted on this instance. MCP and the CLI are
+                # exempt from this gate by design and keep writing regardless.
+                "rest_writes": settings.REST_WRITES_ENABLED,
             },
             "limits": published_limits(),
         })

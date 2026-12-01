@@ -41,10 +41,13 @@ Forgetful repo.
 ## Optional feature discovery over HTTP
 
 `GET <application-base>/.well-known` publicly reports enabled planning, skills, files, UI hosting,
-and activity streaming without creating a user. Keep any deployment prefix: for a server at
-`https://host/forgetful/mcp`, use `https://host/forgetful/.well-known`. These settings are not a
-health or permission check. Treat missing keys or unsupported schema versions as unknown, not
-disabled. See `docs/api_reference.md` for the capability document. MCP tool discovery is unchanged.
+activity streaming and whether REST writes are accepted, without creating a user. Keep any deployment
+prefix: for a server at `https://host/forgetful/mcp`, use `https://host/forgetful/.well-known`.
+These settings are not a health or permission check. Treat missing keys or unsupported schema
+versions as unknown, not disabled. `rest_writes` governs the REST API only and is not a security
+boundary: MCP tool calls and the CLI keep working when it is false, and `/mcp` on the same
+listener is not gated. See `docs/api_reference.md` for the capability document. MCP tool
+discovery is unchanged.
 
 ## Auth and scopes
 
