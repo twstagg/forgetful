@@ -3,11 +3,11 @@
 FROM node:24-bookworm-slim AS ui
 
 ARG FORGETFUL_UI_REPO=https://github.com/ScottRBK/forgetful-ui.git
-# A commit, never a branch. The flake input follows the UI project's main branch,
-# and this argument takes the commit flake.lock resolved for it, so the image,
-# the wheel and the Nix package all build one commit of the UI. Passing the
-# branch here instead would make it impossible to rebuild an old tag and get the
-# UI it shipped with.
+# A commit, never a branch. On this deployment branch the flake input follows the
+# fork's integration branch, and this argument takes the commit flake.lock
+# resolved for it, so the image, the wheel and the Nix package all build one
+# commit of the UI. Passing the branch here instead would make it impossible to
+# rebuild an old tag and get the UI it shipped with.
 ARG FORGETFUL_UI_REV
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
