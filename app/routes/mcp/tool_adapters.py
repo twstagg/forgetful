@@ -67,6 +67,7 @@ from app.routes.write_plugin_responses import (
     EntityDeleteResponse,
     EntityRelationshipWriteResponse,
     EntityWriteResponse,
+    FileWriteResponse,
     MemoryCreateWriteResponse,
     MemoryLifecycleResponse,
     MemoryUpdateResponse,
@@ -1446,6 +1447,20 @@ class DocumentToolAdapters:
         )
         return {**response.model_dump(), "deleted_id": document_id}
 
+    async def get_document_memories(self, document_id: int, ctx: Context) -> dict:
+        """Adapter for get_document_memories tool"""
+        user = await get_user_from_auth(ctx)
+
+        memory_ids, count, memories = await self.document_service.get_document_memories(
+            user_id=user.id, document_id=document_id,
+        )
+
+        return {
+            "memory_ids": memory_ids,
+            "count": count,
+            "memories": [{"id": mid, "title": title} for mid, title in memories],
+        }
+
 
 def create_document_adapters(
     document_service: DocumentService, user_service: UserService,
@@ -1458,6 +1473,7 @@ def create_document_adapters(
         "list_documents": adapters.list_documents,
         "update_document": adapters.update_document,
         "delete_document": adapters.delete_document,
+        "get_document_memories": adapters.get_document_memories,
     }
 
 
@@ -2390,11 +2406,18 @@ class FileToolAdapters:
             agent_model=agent_model,
         )
 
-        file = await self.file_service.create_file(
-            user_id=user.id, file_data=file_data,
-        )
+        try:
+            write_result = await self.file_service.create_file(
+                user_id=user.id, file_data=file_data,
+            )
+        except WritePluginRejectedError as exc:
+            raise ToolError(f"WRITE_PLUGIN_REJECTED: {exc}") from None
+        except WritePluginUnavailableError as exc:
+            raise ToolError(f"WRITE_PLUGIN_UNAVAILABLE: {exc}") from None
 
-        return file
+        return FileWriteResponse(
+            **write_result.file.model_dump(), plugin_warnings=write_result.plugin_warnings,
+        )
 
     async def get_file(self, file_id: int, ctx: Context):
         """Adapter for get_file tool"""
@@ -2471,23 +2494,52 @@ class FileToolAdapters:
 
         file_data = FileUpdate(**updated_dict)
 
-        file = await self.file_service.update_file(
-            user_id=user.id,
-            file_id=file_id,
-            file_data=file_data,
-        )
+        try:
+            write_result = await self.file_service.update_file(
+                user_id=user.id,
+                file_id=file_id,
+                file_data=file_data,
+            )
+        except WritePluginRejectedError as exc:
+            raise ToolError(f"WRITE_PLUGIN_REJECTED: {exc}") from None
+        except WritePluginUnavailableError as exc:
+            raise ToolError(f"WRITE_PLUGIN_UNAVAILABLE: {exc}") from None
 
-        return file
+        return FileWriteResponse(
+            **write_result.file.model_dump(), plugin_warnings=write_result.plugin_warnings,
+        )
 
     async def delete_file(self, file_id: int, ctx: Context) -> dict:
         """Adapter for delete_file tool"""
         user = await get_user_from_auth(ctx)
 
-        result = await self.file_service.delete_file(
+        try:
+            delete_result = await self.file_service.delete_file(
+                user_id=user.id, file_id=file_id,
+            )
+        except WritePluginRejectedError as exc:
+            raise ToolError(f"WRITE_PLUGIN_REJECTED: {exc}") from None
+        except WritePluginUnavailableError as exc:
+            raise ToolError(f"WRITE_PLUGIN_UNAVAILABLE: {exc}") from None
+
+        response = {"success": delete_result.deleted, "deleted_id": file_id}
+        if delete_result.plugin_warnings:
+            response["plugin_warnings"] = delete_result.plugin_warnings
+        return response
+
+    async def get_file_memories(self, file_id: int, ctx: Context) -> dict:
+        """Adapter for get_file_memories tool"""
+        user = await get_user_from_auth(ctx)
+
+        memory_ids, count, memories = await self.file_service.get_file_memories(
             user_id=user.id, file_id=file_id,
         )
 
-        return {"success": result, "deleted_id": file_id}
+        return {
+            "memory_ids": memory_ids,
+            "count": count,
+            "memories": [{"id": mid, "title": title} for mid, title in memories],
+        }
 
 
 def create_file_adapters(file_service, user_service: UserService) -> dict[str, Any]:
@@ -2499,6 +2551,7 @@ def create_file_adapters(file_service, user_service: UserService) -> dict[str, A
         "list_files": adapters.list_files,
         "update_file": adapters.update_file,
         "delete_file": adapters.delete_file,
+        "get_file_memories": adapters.get_file_memories,
     }
 
 

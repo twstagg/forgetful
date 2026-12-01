@@ -868,6 +868,25 @@ List one page of documents.
 
 Get a single document by ID.
 
+### GET /api/v1/documents/{id}/memories
+
+List the memories linked to a document. The complete set is returned, not a page.
+
+**Response:**
+```json
+{
+  "memory_ids": [4, 9],
+  "count": 2,
+  "memories": [
+    {"id": 4, "title": "Migration checklist"},
+    {"id": 9, "title": "Incident review"}
+  ]
+}
+```
+
+A document with no linked memories returns empty lists and a `count` of 0. A missing document,
+or one owned by another user, returns HTTP 404.
+
 ### POST /api/v1/documents
 
 Create a new document.
@@ -1007,6 +1026,42 @@ List one page of file summaries, without base64 file data.
 Use the individual file endpoint when its data is needed. See
 [resource list pagination and migration](#resource-list-pagination-and-migration)
 for ordering, validation, filtering and client transition rules.
+
+### GET /api/v1/files/{id}/memories
+
+List the memories linked to a file. The complete set is returned, not a page.
+
+**Response:**
+```json
+{
+  "memory_ids": [4],
+  "count": 1,
+  "memories": [{"id": 4, "title": "Migration checklist"}]
+}
+```
+
+A file with no linked memories returns empty lists and a `count` of 0. A missing file, or one
+owned by another user, returns HTTP 404.
+
+### POST /api/v1/files
+
+Create a file.
+
+Successful responses (201) stay flat file objects and add `plugin_warnings` only when nonempty
+when a File Plugin is registered. Before-save rejections return 400; unavailable before-save
+returns 503 with `File Write Plugin unavailable.`
+
+### PUT /api/v1/files/{id}
+
+Update a file. An explicit `null` is a submitted value, so it clears a nullable field and fails a
+required one, as it does without a plugin. An update that changes nothing skips the plugin entirely.
+Response semantics match create.
+
+### DELETE /api/v1/files/{id}
+
+Delete a file. Successful responses keep `{"success": true}` and add `plugin_warnings` only when
+nonempty when a File Plugin is registered. Before-save rejections return 400; unavailable
+before-save returns 503.
 
 ---
 
