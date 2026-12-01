@@ -35,8 +35,9 @@ def parse_int_list_param(
 ) -> list[int] | None:
     """Parse an optional comma-separated integer query parameter.
 
-    Absent means "no filter" and returns None. An empty or malformed value raises
-    ValueError, because silently dropping it would return an unfiltered page.
+    Absent returns None so the caller can decide whether the parameter is
+    required. An empty or malformed value raises ValueError rather than being
+    dropped, because treating a bad filter as absent would widen the result.
 
     Raises:
         ValueError: If a value is not an integer, the list is empty, or it is too long

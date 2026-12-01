@@ -11,6 +11,7 @@ from app.models.plan_models import (
     TaskPriority,
     TaskState,
     TaskSummary,
+    TaskTitleEntry,
     TaskUpdate,
 )
 
@@ -52,6 +53,17 @@ class TaskRepository(Protocol):
 
         plan_id and task_ids are both optional, but at least one is required;
         without either the query would span every task the caller owns.
+        """
+        ...
+
+    async def list_task_titles_by_ids(
+        self,
+        user_id: UUID,
+        task_ids: list[int],
+    ) -> list[TaskTitleEntry]:
+        """Return id and title for the caller-owned tasks among these ids.
+
+        Ids that are missing or owned by another user are omitted.
         """
         ...
 
