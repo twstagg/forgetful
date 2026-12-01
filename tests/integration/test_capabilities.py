@@ -124,6 +124,7 @@ def test_only_rest_writes_is_on_by_default():
         "PLANNING_ENABLED": False,
         "SKILLS_ENABLED": False,
         "FILES_ENABLED": False,
+        "UI_ENABLED": False,
         "ACTIVITY_ENABLED": False,
         "REST_WRITES_ENABLED": True,
     }
