@@ -43,3 +43,6 @@ result-*
 
 # Retrieval benchmark generated artefacts
 benchmarks/retrieval/output/
+
+# Tag generation benchmark generated artefacts (splits, results, predictions)
+benchmarks/tagging/output/
