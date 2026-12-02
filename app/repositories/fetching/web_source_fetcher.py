@@ -362,28 +362,35 @@ def capture_supplied(page: SuppliedPage) -> SourceFetchResult:
         ``client_supply``. Every typed status still applies: a challenge page or a
         non-HTML body is reported rather than stored as if it were the article.
     """
-    requested = page.source_url.strip()
+    # No URL is a valid capture: a scan or a file has no address. A provided URL must
+    # still be absolute http(s), because it is stored as the citation.
+    requested = page.source_url.strip() if page.source_url else None
     metadata = SourceMetadata(requested_url=requested, retrieved_via="client_supply")
-    parsed = urlsplit(requested)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-        return SourceFetchResult(
-            status=SourceFetchStatus.INVALID_URL,
-            metadata=metadata,
-            detail="URL must be absolute and use http or https",
-        )
+    if requested is not None:
+        parsed = urlsplit(requested)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            return SourceFetchResult(
+                status=SourceFetchStatus.INVALID_URL,
+                metadata=metadata,
+                detail="URL must be absolute and use http or https",
+            )
 
     if isinstance(page.body, str):
         body = page.body.encode(page.charset or "utf-8")
     else:
         body = page.body
+    final_url = (page.final_url or requested or "").strip() or None
     response = TransportResponse(
-        url=(page.final_url or requested).strip(),
+        url=final_url or "",
         status_code=page.status_code,
         content_type=_normalise_media_type(page.content_type),
         charset=page.charset,
         body=body,
     )
-    return interpret_response(response, metadata)
+    result = interpret_response(response, metadata)
+    if final_url is None:
+        result.metadata.final_url = None
+    return result
 
 
 def _normalise_media_type(value: str | None) -> str | None:

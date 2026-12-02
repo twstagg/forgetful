@@ -921,7 +921,9 @@ reach. The server runs the supplied body through the same classification and ext
 a fetch and stores the text as a document.
 
 **Parameters:**
-- `url` (required): URL the content came from
+- `url` (optional): URL the content came from; omit it for a scan or a file, in which
+  case the stored document carries no `source_url` and the title must come from the caller
+  or the page
 - `body` (required): Page body as the caller saw it, HTML or plain text
 - `content_type` (optional): Declared media type (default `text/html`)
 - `charset` (optional): Declared charset

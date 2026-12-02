@@ -110,11 +110,21 @@ def test_supplied_html_without_prose_is_reported():
     assert result.status is SourceFetchStatus.EXTRACTION_EMPTY
 
 
-@pytest.mark.parametrize("url", ["", "example.test/page", "ftp://example.test/x"])
-def test_supplied_content_without_an_absolute_url_is_rejected(url):
+@pytest.mark.parametrize("url", ["  ", "example.test/page", "ftp://example.test/x"])
+def test_supplied_content_with_a_malformed_url_is_rejected(url):
     result = capture_supplied(SuppliedPage(source_url=url, body=ARTICLE))
 
     assert result.status is SourceFetchStatus.INVALID_URL
+
+
+def test_supplied_content_without_any_url_is_accepted():
+    result = capture_supplied(SuppliedPage(source_url=None, body=ARTICLE))
+
+    assert result.status is SourceFetchStatus.FETCHED
+    assert result.metadata.requested_url is None
+    assert result.metadata.final_url is None
+    assert result.metadata.title == "A Page Only a Browser Could See"
+    assert result.text is not None and "arrived by script" in result.text
 
 
 def test_supplied_bytes_are_decoded_with_the_declared_charset():

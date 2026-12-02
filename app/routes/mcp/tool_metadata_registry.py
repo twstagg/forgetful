@@ -1565,7 +1565,7 @@ def register_source_capture_tools_metadata(
                 "supplied body and stores it as a document"
             ),
             "parameters": [
-                {"name": "url", "type": "str", "description": "URL the content came from", "required": True, "example": "https://example.com/article"},
+                {"name": "url", "type": "Optional[str]", "description": "URL the content came from; omit it for a scan or a file, in which case the stored document carries no source_url and the title must come from the caller or the page", "required": False, "default": None, "example": "https://example.com/article"},
                 {"name": "body", "type": "str", "description": "Page body as the caller saw it: HTML or plain text", "required": True, "example": "<html><body><article><p>Rendered by a browser.</p></article></body></html>"},
                 {"name": "ctx", "type": "Context", "description": "FastMCP Context (automatically injected)", "required": True},
                 {"name": "content_type", "type": "Optional[str]", "description": "Declared media type", "required": False, "default": "text/html", "example": "text/html"},

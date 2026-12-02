@@ -83,10 +83,10 @@ async def test_rest_rejects_a_relative_url_with_400(http_client):
 
 
 @pytest.mark.asyncio
-async def test_rest_rejects_malformed_json_with_400(http_client):
+async def test_rest_rejects_a_missing_body_with_400(http_client):
     response = await http_client.post(
         "/api/v1/sources/supplied",
-        content=json.dumps({"body": ARTICLE}),
+        content=json.dumps({"url": URL}),
         headers={"content-type": "application/json"},
     )
 
@@ -168,3 +168,53 @@ async def test_mcp_tool_rejects_a_body_over_the_declared_limit(mcp_client, monke
         })
 
     assert "exceeds maximum" in str(excinfo.value)
+
+
+@pytest.mark.asyncio
+async def test_rest_stores_url_less_content_with_caller_title(http_client):
+    """The NIST case: bytes with no address still become a citable record."""
+    response = await http_client.post("/api/v1/sources/supplied", json={
+        "body": ARTICLE,
+        "title": "Scanned standard",
+    })
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["status"] == "fetched"
+    assert body["metadata"]["requested_url"] is None
+    assert body["document_id"] is not None
+
+    stored = await http_client.get(f"/api/v1/documents/{body['document_id']}")
+    assert stored.status_code == 200
+    document = stored.json()
+    assert document["title"] == "Scanned standard"
+    assert document["source_url"] is None
+    assert document["retrieved_via"] == "client_supply"
+
+
+@pytest.mark.asyncio
+async def test_rest_rejects_url_less_content_with_no_title_anywhere(http_client):
+    response = await http_client.post("/api/v1/sources/supplied", json={
+        "body": "<html><body><article><p>No title anywhere.</p></article></body></html>",
+    })
+
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_mcp_tool_stores_url_less_content(mcp_client):
+    created = await mcp_client.call_tool("execute_forgetful_tool", {
+        "tool_name": "capture_supplied_source",
+        "arguments": {"body": ARTICLE, "title": "Scanned standard"},
+    })
+
+    result = created.data
+    assert result["status"] == "fetched"
+    assert result["metadata"]["requested_url"] is None
+    assert result["document_id"] is not None
+
+    fetched = await mcp_client.call_tool("execute_forgetful_tool", {
+        "tool_name": "get_document", "arguments": {"document_id": result["document_id"]},
+    })
+    assert fetched.data["title"] == "Scanned standard"
+    assert fetched.data["source_url"] is None

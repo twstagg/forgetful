@@ -955,15 +955,18 @@ text as a document.
 }
 ```
 
-`url` and `body` are required. The body is capped by `FILE_MAX_SIZE_BYTES`, and the
-extracted text still has to fit the document content limit.
+`body` is required and `url` is optional: omit it for a scan or a file, and the stored
+document carries no `source_url`. The body is capped by `FILE_MAX_SIZE_BYTES`, and the
+extracted text still has to fit the document content limit. Without a URL the title must
+come from the caller or the page itself.
 
 **Responses:**
 - `201` when the content was stored. The payload is the capture result plus `document_id`,
   and the stored document records `retrieved_via: "client_supply"`.
 - `400` when the request is malformed: invalid JSON, a body over the limit, extracted text
-  over the document limit, or a `url` that is not absolute `http`/`https` (the payload then
-  carries `status: "invalid_url"`).
+  over the document limit, a provided `url` that is not absolute `http`/`https` (the
+  payload then carries `status: "invalid_url"`), or a missing title when neither the
+  caller, the page nor a URL supplies one.
 - `422` when the request is well formed and the content cannot be stored. The payload has
   the same shape with `status` set to `unsupported_content_type`, `bot_wall`, `paywall` or
   `extraction_empty`, and `document_id` null.

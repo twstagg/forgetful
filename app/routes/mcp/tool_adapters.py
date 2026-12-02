@@ -1539,9 +1539,9 @@ class SourceCaptureToolAdapters:
 
     async def capture_supplied_source(
         self,
-        url: str,
         body: str,
         ctx: Context,
+        url: str | None = None,
         content_type: str | None = "text/html",
         charset: str | None = None,
         final_url: str | None = None,

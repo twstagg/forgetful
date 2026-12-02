@@ -33,12 +33,16 @@ class SourceFetchStatus(StrEnum):
 class SourceMetadata(BaseModel):
     """What is known about the page, whether or not extraction succeeded.
 
-    Every field except ``requested_url`` and ``retrieved_at`` is optional. A page that
-    returned a paywall still has a final URL, a status code and a content type, and those
-    are worth keeping even though there is no text.
+    Every field except ``retrieved_at`` is optional. A page that returned a paywall still
+    has a final URL, a status code and a content type, and those are worth keeping even
+    though there is no text. A caller-supplied page may have no URL at all, in which case
+    ``requested_url`` is null.
     """
 
-    requested_url: str = Field(description="URL as supplied by the caller")
+    requested_url: str | None = Field(
+        default=None,
+        description="URL as supplied by the caller; null when the caller supplied content without one",
+    )
     final_url: str | None = Field(
         default=None,
         description="URL after redirects, when a response was received",
@@ -115,8 +119,8 @@ class SuppliedPage:
     these bytes exactly as it would from a response it fetched itself.
     """
 
-    source_url: str
     body: str | bytes
+    source_url: str | None = None
     content_type: str | None = "text/html"
     charset: str | None = None
     final_url: str | None = None

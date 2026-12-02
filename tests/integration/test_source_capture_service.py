@@ -93,3 +93,46 @@ async def test_extracted_text_over_the_document_limit_is_rejected(document_store
         await service.capture(user_id, request(body=oversized))
 
     assert "content" in str(excinfo.value)
+
+
+async def test_capture_without_a_url_stores_a_document_with_no_source_url(document_store):
+    """The NIST case: captured bytes with no address still become a citable record."""
+    repo, user_id, bus = document_store
+    service = SourceCaptureService(
+        DocumentService(repo, event_bus=bus), capture=capture_supplied,
+    )
+
+    result, document, warnings = await service.capture(
+        user_id, request(url=None, title="Scanned standard"),
+    )
+
+    assert result.status.value == "fetched"
+    assert result.metadata.requested_url is None
+    assert document is not None
+    assert document.title == "Scanned standard"
+    assert document.source_url is None
+    assert document.retrieved_via == "client_supply"
+    assert warnings == []
+
+    stored = await DocumentService(repo, event_bus=bus).get_document(user_id, document.id)
+    assert stored.source_url is None
+
+
+async def test_capture_without_a_url_or_any_title_is_rejected(document_store):
+    """Without a URL there is no fallback title; the document write fails loudly."""
+    from pydantic import ValidationError
+
+    repo, user_id, bus = document_store
+    service = SourceCaptureService(
+        DocumentService(repo, event_bus=bus), capture=capture_supplied,
+    )
+
+    with pytest.raises(ValidationError):
+        await service.capture(
+            user_id,
+            request(
+                url=None,
+                title=None,
+                body="<html><body><article><p>No title anywhere.</p></article></body></html>",
+            ),
+        )

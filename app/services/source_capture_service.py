@@ -67,8 +67,11 @@ class SourceCaptureService:
             )
             return result, None, []
 
+        title = request.title or result.metadata.title
+        if title is None and request.url is not None:
+            title = _fallback_title(request.url)
         document_data = DocumentCreate(
-            title=request.title or result.metadata.title or _fallback_title(request.url),
+            title=title,
             description=request.description or _fallback_description(result),
             content=result.text,
             document_type="text",
@@ -98,4 +101,6 @@ def _fallback_title(url: str) -> str:
 def _fallback_description(result: SourceFetchResult) -> str:
     """Describe where the content came from when the caller did not say."""
     host = result.metadata.site_name or result.metadata.final_url or result.metadata.requested_url
-    return f"Content supplied by the caller from {host}"
+    if host:
+        return f"Content supplied by the caller from {host}"
+    return "Content supplied by the caller"

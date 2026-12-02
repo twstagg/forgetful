@@ -44,15 +44,18 @@ def register(mcp: FastMCP):
     async def capture_supplied_source(request: Request) -> JSONResponse:
         """Capture content a caller already retrieved, and store it when it is readable.
 
-        Request body: url and body are required; content_type, charset, final_url,
-        status_code, title, description, tags and project_id are optional.
+        Request body: body is required and url is optional; content_type, charset,
+        final_url, status_code, title, description, tags and project_id are optional.
+        A caller capturing a scan or a file omits the url; then the stored document
+        carries no source_url and the title must come from the caller or the page.
 
         Responses:
             201: stored. The payload is the capture result plus document_id.
             400: the request was malformed, for example a body over the size limit or an
                 invalid URL.
-            400 also covers a URL that is not absolute http or https, because that is a
-                malformed request rather than an unusable page.
+            400 also covers a provided URL that is not absolute http or https, because
+                that is a malformed request rather than an unusable page, and a missing
+                title when neither the caller, the page nor a URL supplies one.
             422: the request was well formed and the content could not be stored. The payload
                 carries the same shape with a status of unsupported_content_type, bot_wall,
                 paywall or extraction_empty, which is how a caller tells "this page had no

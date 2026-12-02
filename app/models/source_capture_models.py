@@ -23,10 +23,14 @@ class SuppliedSourceRequest(BaseModel):
     and are used exactly as a response header would be.
     """
 
-    url: str = Field(
-        min_length=1,
+    url: str | None = Field(
+        default=None,
         max_length=2048,
-        description="URL the content came from",
+        description=(
+            "URL the content came from; optional, since a scan or a file has no address. "
+            "When absent, the stored document carries no source_url and the title must come "
+            "from the caller or the page itself."
+        ),
     )
     body: str = Field(
         min_length=1,
@@ -72,6 +76,14 @@ class SuppliedSourceRequest(BaseModel):
         default=None,
         description="Optional project for the stored document",
     )
+
+    @field_validator("url")
+    @classmethod
+    def _clean_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
 
     @field_validator("body")
     @classmethod
