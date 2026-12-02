@@ -1,9 +1,9 @@
 """Bibliographic details for a work that a document or a file records.
 
-A captured source is not just a URL. Citing one control inside a 492 page standard needs
-the work's title, who wrote it, when, which edition, who published it, an identifier such
-as a DOI or ISBN, and where inside the work the cited passage sits. Those are the fields a
-citation format asks for, and they belong to the record rather than to a URL field.
+A captured source is not just a URL. Citing a standard needs the work's title, who wrote
+it, when, which edition, who published it, and an identifier such as a DOI or ISBN. Those
+are the fields a citation format asks for, and they belong to the record rather than to a
+URL field. Where inside the work a memory cites lives on the memory-to-source link.
 
 The shape is a JSON object rather than a column per field, following the skill metadata
 precedent in this codebase. Two of the fields are not scalar: authors is a list, and
@@ -20,7 +20,6 @@ PUBLICATION_EDITION_MAX_LENGTH = 100
 PUBLICATION_PUBLISHER_MAX_LENGTH = 500
 PUBLICATION_IDENTIFIER_MAX_LENGTH = 200
 PUBLICATION_IDENTIFIERS_MAX_COUNT = 10
-PUBLICATION_LOCATOR_MAX_LENGTH = 200
 
 _IDENTIFIER_KEY_PATTERN = r"^[a-z][a-z0-9_.-]*$"
 
@@ -28,7 +27,7 @@ _IDENTIFIER_KEY_PATTERN = r"^[a-z][a-z0-9_.-]*$"
 class Publication(BaseModel):
     """Structured publication details.
 
-    Example for a control inside a large standard:
+    Example for a large standard:
 
         Publication(
             title="Security and Privacy Controls for Information Systems and Organizations",
@@ -37,11 +36,10 @@ class Publication(BaseModel):
             edition="Revision 5",
             publisher="NIST",
             identifiers={"doi": "10.6028/NIST.SP.800-53r5"},
-            locator="AC-2",
         )
 
-    ``locator`` is the position inside the work: a section label, a control identifier, a
-    page or a range. It is free text because citation locators are not uniform.
+    The record describes the work as a whole. Where inside the work a memory cites — a
+    control, a page, a section — is recorded on the memory-to-source link, not here.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -79,12 +77,6 @@ class Publication(BaseModel):
             "or {'isbn': '978-0-00-000000-0'}. Keys are lowercase scheme names."
         ),
     )
-    locator: str | None = Field(
-        default=None,
-        max_length=PUBLICATION_LOCATOR_MAX_LENGTH,
-        description="Position inside the work: section, control, page or range",
-    )
-
     @field_validator("authors")
     @classmethod
     def _clean_authors(cls, authors: list[str]) -> list[str]:
@@ -127,7 +119,7 @@ class Publication(BaseModel):
             cleaned[key] = value.strip()
         return cleaned
 
-    @field_validator("title", "edition", "publisher", "locator")
+    @field_validator("title", "edition", "publisher")
     @classmethod
     def _reject_blank_strings(cls, value: str | None) -> str | None:
         if value is None:

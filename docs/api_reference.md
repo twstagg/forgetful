@@ -878,8 +878,8 @@ List the memories linked to a document. The complete set is returned, not a page
   "memory_ids": [4, 9],
   "count": 2,
   "memories": [
-    {"id": 4, "title": "Migration checklist"},
-    {"id": 9, "title": "Incident review"}
+    {"id": 4, "title": "Migration checklist", "locator": "AC-2"},
+    {"id": 9, "title": "Incident review", "locator": null}
   ]
 }
 ```
@@ -905,16 +905,16 @@ Create a new document.
     "year": 2020,
     "edition": "Revision 5",
     "publisher": "National Institute of Standards and Technology",
-    "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"},
-    "locator": "AC-2 Account Management"
+    "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"}
   }
 }
 ```
 
 `publication` is optional and holds the bibliographic details of the work: `title`,
-`authors` (list), `year`, `edition`, `publisher`, `identifiers` (a map from scheme such as
-`doi` or `isbn` to value) and `locator`, the position inside the work. Unknown keys are
-rejected with HTTP 400, as is any value outside its bound.
+`authors` (list), `year`, `edition`, `publisher` and `identifiers` (a map from scheme such
+as `doi` or `isbn` to value). Unknown keys are rejected with HTTP 400, as is any value
+outside its bound. The position inside the work that a memory cites travels on the memory
+link (`document_links` / `file_links`), not on the record.
 
 **Response:** Flat document object, with `plugin_warnings` only when nonempty. Before-save
 rejections return HTTP 400; unavailable before-save returns HTTP 503.
@@ -1050,7 +1050,7 @@ List the memories linked to a file. The complete set is returned, not a page.
 {
   "memory_ids": [4],
   "count": 1,
-  "memories": [{"id": 4, "title": "Migration checklist"}]
+  "memories": [{"id": 4, "title": "Migration checklist", "locator": "AC-2"}]
 }
 ```
 

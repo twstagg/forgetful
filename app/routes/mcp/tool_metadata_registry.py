@@ -242,12 +242,28 @@ def register_memory_tools_metadata(
                     "example": [2],
                 },
                 {
+                    "name": "document_links",
+                    "type": "Optional[List[dict]]",
+                    "description": "Document links with the position cited, e.g. [{'id': 2, 'locator': 'AC-2'}]; takes precedence over document_ids (optional)",
+                    "required": False,
+                    "default": None,
+                    "example": [{"id": 2, "locator": "AC-2"}],
+                },
+                {
                     "name": "file_ids",
                     "type": "Optional[List[int]]",
                     "description": "Existing file IDs to link (optional). Files must belong to the current user; unknown IDs fail with not found",
                     "required": False,
                     "default": None,
                     "example": [4],
+                },
+                {
+                    "name": "file_links",
+                    "type": "Optional[List[dict]]",
+                    "description": "File links with the position cited, e.g. [{'id': 4, 'locator': 'p. 12'}]; takes precedence over file_ids (optional)",
+                    "required": False,
+                    "default": None,
+                    "example": [{"id": 4, "locator": "p. 12"}],
                 },
                 {
                     "name": "source_repo",
@@ -513,12 +529,28 @@ def register_memory_tools_metadata(
                     "example": [3],
                 },
                 {
+                    "name": "document_links",
+                    "type": "Optional[List[dict]]",
+                    "description": "New document links with locators - replaces existing links (optional); takes precedence over document_ids",
+                    "required": False,
+                    "default": None,
+                    "example": [{"id": 3, "locator": "AC-3"}],
+                },
+                {
                     "name": "file_ids",
                     "type": "Optional[List[int]]",
                     "description": "New file IDs - replaces existing links (optional). Empty list clears all file links",
                     "required": False,
                     "default": None,
                     "example": [4],
+                },
+                {
+                    "name": "file_links",
+                    "type": "Optional[List[dict]]",
+                    "description": "New file links with locators - replaces existing links (optional); takes precedence over file_ids",
+                    "required": False,
+                    "default": None,
+                    "example": [{"id": 4, "locator": "p. 12"}],
                 },
                 {
                     "name": "source_repo",
@@ -1363,11 +1395,10 @@ def register_document_tools_metadata(
                 {"name": "agent_version", "type": "Optional[str]", "description": "Agent version for provenance tracking", "required": False, "default": None, "example": "1.0"},
                 {"name": "agent_model", "type": "Optional[str]", "description": "LLM model used for provenance tracking", "required": False, "default": None, "example": "claude-sonnet-4-6"},
                 {"name": "publication", "type": "Optional[dict]",
-                 "description": 'Bibliographic details for the work: title, authors (list), year, edition, publisher, identifiers (map such as {"doi": "..."}) and locator (section, control or page inside the work)',
+                 "description": 'Bibliographic details for the work: title, authors (list), year, edition, publisher, identifiers (map such as {"doi": "..."})',
                  "required": False, "default": None,
                  "example": {"title": "Security and Privacy Controls", "year": 2020,
-                             "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"},
-                             "locator": "AC-2"}},
+                             "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"}}},
             ],
             "returns": (
                 "Flat Document object after create, with plugin_warnings only when nonempty. "
@@ -1432,11 +1463,10 @@ def register_document_tools_metadata(
                 {"name": "agent_version", "type": "Optional[str]", "description": "Agent version for provenance tracking", "required": False, "default": None, "example": "1.0"},
                 {"name": "agent_model", "type": "Optional[str]", "description": "LLM model used for provenance tracking", "required": False, "default": None, "example": "claude-sonnet-4-6"},
                 {"name": "publication", "type": "Optional[dict]",
-                 "description": 'Bibliographic details for the work: title, authors (list), year, edition, publisher, identifiers (map such as {"doi": "..."}) and locator (section, control or page inside the work)',
+                 "description": 'Bibliographic details for the work: title, authors (list), year, edition, publisher, identifiers (map such as {"doi": "..."})',
                  "required": False, "default": None,
                  "example": {"title": "Security and Privacy Controls", "year": 2020,
-                             "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"},
-                             "locator": "AC-2"}},
+                             "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"}}},
             ],
             "returns": (
                 "Flat Document object after update, with plugin_warnings only when nonempty. "
@@ -1474,7 +1504,7 @@ def register_document_tools_metadata(
                 {"name": "ctx", "type": "Context", "description": "FastMCP Context (automatically injected)", "required": True},
             ],
             "returns": "Dictionary with memory_ids (list of int), count (int), and memories "
-                       "(list of {id, title} objects, same order as memory_ids). "
+                       "(list of {id, title, locator} objects, same order as memory_ids). "
                        "Always the complete set; not paginated",
             "examples": [
                 'execute_forgetful_tool("get_document_memories", {"document_id": 1})',
@@ -2271,11 +2301,10 @@ def register_file_tools_metadata(
                 {"name": "agent_version", "type": "Optional[str]", "description": "Agent version for provenance tracking", "required": False, "default": None, "example": "1.0"},
                 {"name": "agent_model", "type": "Optional[str]", "description": "LLM model used for provenance tracking", "required": False, "default": None, "example": "claude-sonnet-4-6"},
                 {"name": "publication", "type": "Optional[dict]",
-                 "description": 'Bibliographic details for the work: title, authors (list), year, edition, publisher, identifiers (map such as {"doi": "..."}) and locator (section, control or page inside the work)',
+                 "description": 'Bibliographic details for the work: title, authors (list), year, edition, publisher, identifiers (map such as {"doi": "..."})',
                  "required": False, "default": None,
                  "example": {"title": "Security and Privacy Controls", "year": 2020,
-                             "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"},
-                             "locator": "AC-2"}},
+                             "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"}}},
             ],
             "returns": (
                 "Flat File object after create, with plugin_warnings only when nonempty. "
@@ -2339,11 +2368,10 @@ def register_file_tools_metadata(
                 {"name": "agent_version", "type": "Optional[str]", "description": "Agent version for provenance tracking", "required": False, "default": None, "example": "1.0"},
                 {"name": "agent_model", "type": "Optional[str]", "description": "LLM model used for provenance tracking", "required": False, "default": None, "example": "claude-sonnet-4-6"},
                 {"name": "publication", "type": "Optional[dict]",
-                 "description": 'Bibliographic details for the work: title, authors (list), year, edition, publisher, identifiers (map such as {"doi": "..."}) and locator (section, control or page inside the work)',
+                 "description": 'Bibliographic details for the work: title, authors (list), year, edition, publisher, identifiers (map such as {"doi": "..."})',
                  "required": False, "default": None,
                  "example": {"title": "Security and Privacy Controls", "year": 2020,
-                             "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"},
-                             "locator": "AC-2"}},
+                             "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"}}},
             ],
             "returns": (
                 "Flat File object after update, with plugin_warnings only when nonempty. "
@@ -2382,7 +2410,7 @@ def register_file_tools_metadata(
                 {"name": "ctx", "type": "Context", "description": "FastMCP Context (automatically injected)", "required": True},
             ],
             "returns": "Dictionary with memory_ids (list of int), count (int), and memories "
-                       "(list of {id, title} objects, same order as memory_ids). "
+                       "(list of {id, title, locator} objects, same order as memory_ids). "
                        "Always the complete set; not paginated",
             "examples": [
                 'execute_forgetful_tool("get_file_memories", {"file_id": 1})',

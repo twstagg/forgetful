@@ -11,7 +11,37 @@ from sqlalchemy.orm import aliased, selectinload
 from app.config.logging_config import logging
 from app.config.settings import settings
 from app.exceptions import NotFoundError
-from app.models.memory_models import Memory, MemoryCreate, MemoryScore, MemoryUpdate
+from app.models.memory_models import (
+    DocumentLink,
+    FileLink,
+    Memory,
+    MemoryCreate,
+    MemoryScore,
+    MemoryUpdate,
+)
+
+
+def _resolve_document_links(
+    links: list[DocumentLink] | None,
+    ids: list[int] | None,
+) -> list[tuple[int, str | None]]:
+    """Merge the two ways of naming linked documents into (id, locator) pairs.
+
+    Explicit link structures win when both are given; plain ids link without a locator.
+    """
+    if links is not None:
+        return [(link.id, link.locator) for link in links]
+    return [(document_id, None) for document_id in ids or []]
+
+
+def _resolve_file_links(
+    links: list[FileLink] | None,
+    ids: list[int] | None,
+) -> list[tuple[int, str | None]]:
+    """Merge the two ways of naming linked files into (id, locator) pairs."""
+    if links is not None:
+        return [(link.id, link.locator) for link in links]
+    return [(file_id, None) for file_id in ids or []]
 from app.protocols.embedding_protocol import EmbeddingsAdapter
 from app.repositories.embeddings.reranker_adapter import RerankAdapter
 from app.repositories.postgres.postgres_adapter import PostgresDatabaseAdapter
@@ -23,6 +53,8 @@ from app.repositories.postgres.postgres_tables import (
     MemoryTable,
     ProjectsTable,
     SkillsTable,
+    memory_document_association,
+    memory_file_association,
     memory_project_association,
 )
 from app.utils.embedding_helpers import (
@@ -345,10 +377,8 @@ class PostgresMemoryRepository:
             memories_orm = result.scalars().all()
             memory_dict = {m.id: m for m in memories_orm}
             ordered = [memory_dict[mid] for mid in memory_ids if mid in memory_dict]
-            return [
-                (Memory.model_validate(memory), rank)
-                for rank, memory in enumerate(ordered, start=1)
-            ]
+            models = await self._memories_with_links(session, ordered)
+            return [(model, rank) for rank, model in enumerate(models, start=1)]
 
     async def _distances_for_ids(
         self,
@@ -410,7 +440,12 @@ class PostgresMemoryRepository:
         async with self.db_adapter.session(user_id) as session:
             result = await session.execute(stmt)
             rows = result.all()
-            return [(Memory.model_validate(orm), float(dist)) for orm, dist in rows]
+            models = await self._memories_with_links(
+                session, [orm for orm, _ in rows],
+            )
+            return [
+                (model, float(dist)) for model, (_, dist) in zip(models, rows)
+            ]
 
     async def semantic_search(
             self,
@@ -478,7 +513,12 @@ class PostgresMemoryRepository:
         async with self.db_adapter.session(user_id) as session:
             result = await session.execute(stmt)
             rows = result.all()
-            return [(Memory.model_validate(orm), float(dist)) for orm, dist in rows]
+            models = await self._memories_with_links(
+                session, [orm for orm, _ in rows],
+            )
+            return [
+                (model, float(dist)) for model, (_, dist) in zip(models, rows)
+            ]
 
     async def create_memory(self, user_id: UUID, memory: MemoryCreate) -> Memory:
         """Create a new memory in postgres
@@ -495,7 +535,7 @@ class PostgresMemoryRepository:
         embeddings = await self._generate_embeddings(text=embeddings_text)
 
         async with self.db_adapter.session(user_id) as session:
-            memory_data = memory.model_dump(exclude={"project_ids", "code_artifact_ids", "document_ids", "file_ids", "skill_ids"})
+            memory_data = memory.model_dump(exclude={"project_ids", "code_artifact_ids", "document_ids", "document_links", "file_ids", "file_links", "skill_ids"})
             new_memory = MemoryTable(**memory_data, user_id=user_id, embedding=embeddings)
             session.add(new_memory)
             await session.flush()
@@ -504,10 +544,12 @@ class PostgresMemoryRepository:
                 await self._link_projects(session, new_memory, memory.project_ids, user_id)
             if memory.code_artifact_ids:
                 await self._link_code_artifacts(session, new_memory, memory.code_artifact_ids, user_id)
-            if memory.document_ids:
-                await self._link_documents(session, new_memory, memory.document_ids, user_id)
-            if memory.file_ids:
-                await self._link_files(session, new_memory, memory.file_ids, user_id)
+            doc_links = _resolve_document_links(memory.document_links, memory.document_ids)
+            if doc_links:
+                await self._link_documents(session, new_memory, doc_links, user_id)
+            file_links = _resolve_file_links(memory.file_links, memory.file_ids)
+            if file_links:
+                await self._link_files(session, new_memory, file_links, user_id)
             if memory.skill_ids:
                 await self._link_skills(session, new_memory, memory.skill_ids, user_id)
 
@@ -529,7 +571,8 @@ class PostgresMemoryRepository:
             result = await session.execute(stmt)
             new_memory = result.scalar_one()
 
-            return Memory.model_validate(new_memory)
+            models = await self._memories_with_links(session, [new_memory])
+            return models[0]
 
     async def update_memory(
             self,
@@ -554,7 +597,7 @@ class PostgresMemoryRepository:
         """
         update_data = updated_memory.model_dump(
             exclude_unset=True,
-            exclude={"project_ids", "code_artifact_ids", "document_ids", "file_ids"},
+            exclude={"project_ids", "code_artifact_ids", "document_ids", "document_links", "file_ids", "file_links"},
         )
 
         update_data["updated_at"] = datetime.now(UTC)
@@ -592,18 +635,28 @@ class PostgresMemoryRepository:
                     if updated_memory.code_artifact_ids:
                         await self._link_code_artifacts(session, memory_orm, updated_memory.code_artifact_ids, user_id)
 
-                if updated_memory.document_ids is not None:
+                if updated_memory.document_links is not None or updated_memory.document_ids is not None:
                     # Load documents relationship for manipulation (must include 'id' for refresh to work)
                     await session.refresh(memory_orm, attribute_names=["id", "documents"])
                     memory_orm.documents.clear()
-                    if updated_memory.document_ids:
-                        await self._link_documents(session, memory_orm, updated_memory.document_ids, user_id)
+                    # Flush the delete before re-inserting: the association rows carry a
+                    # composite primary key, so the replacement insert must land after.
+                    await session.flush()
+                    doc_links = _resolve_document_links(
+                        updated_memory.document_links, updated_memory.document_ids,
+                    )
+                    if doc_links:
+                        await self._link_documents(session, memory_orm, doc_links, user_id)
 
-                if updated_memory.file_ids is not None:
+                if updated_memory.file_links is not None or updated_memory.file_ids is not None:
                     await session.refresh(memory_orm, attribute_names=["id", "files"])
                     memory_orm.files.clear()
-                    if updated_memory.file_ids:
-                        await self._link_files(session, memory_orm, updated_memory.file_ids, user_id)
+                    await session.flush()
+                    file_links = _resolve_file_links(
+                        updated_memory.file_links, updated_memory.file_ids,
+                    )
+                    if file_links:
+                        await self._link_files(session, memory_orm, file_links, user_id)
 
                 # Re-query with selectinload to ensure all relationships are properly loaded
                 # This is the recommended async pattern per SQLAlchemy docs
@@ -622,7 +675,8 @@ class PostgresMemoryRepository:
                 result = await session.execute(stmt)
                 memory_orm = result.scalar_one()
 
-                return Memory.model_validate(memory_orm)
+                models = await self._memories_with_links(session, [memory_orm])
+                return models[0]
 
             except NoResultFound:
                 raise NotFoundError(f"Memory with id {memory_id} not found")
@@ -641,7 +695,9 @@ class PostgresMemoryRepository:
         memory_orm = await self.get_memory_table_by_id(user_id=user_id, memory_id=memory_id)
 
         if memory_orm:
-            return Memory.model_validate(memory_orm)
+            async with self.db_adapter.session(user_id=user_id) as session:
+                models = await self._memories_with_links(session, [memory_orm])
+                return models[0]
         raise NotFoundError(f"Memory with id {memory_id} not found")
 
     async def get_memory_table_by_id(self, user_id: UUID, memory_id: int) -> MemoryTable:
@@ -801,7 +857,12 @@ class PostgresMemoryRepository:
         async with self.db_adapter.session(user_id) as session:
             result = await session.execute(stmt)
             rows = result.all()
-            return [(Memory.model_validate(orm), 1.0 - float(dist)) for orm, dist in rows]
+            models = await self._memories_with_links(
+                session, [orm for orm, _ in rows],
+            )
+            return [
+                (model, 1.0 - float(dist)) for model, (_, dist) in zip(models, rows)
+            ]
 
     async def find_obsolete_matches(
             self,
@@ -844,7 +905,12 @@ class PostgresMemoryRepository:
         async with self.db_adapter.session(user_id) as session:
             result = await session.execute(stmt)
             rows = result.all()
-            return [(Memory.model_validate(orm), 1.0 - float(dist)) for orm, dist in rows]
+            models = await self._memories_with_links(
+                session, [orm for orm, _ in rows],
+            )
+            return [
+                (model, 1.0 - float(dist)) for model, (_, dist) in zip(models, rows)
+            ]
 
     async def get_linked_memories(
             self,
@@ -896,7 +962,7 @@ class PostgresMemoryRepository:
 
                 result = await session.execute(stmt)
                 memories_orm = result.scalars().all()
-                return [Memory.model_validate(memory) for memory in memories_orm]
+                return await self._memories_with_links(session, list(memories_orm))
 
             except NoResultFound:
                 raise NotFoundError(f"No linked memories retrieved for {memory_id}")
@@ -1292,7 +1358,62 @@ class PostgresMemoryRepository:
                 "tags_filter": tags,
             })
 
-            return [Memory.model_validate(m) for m in memories], total
+            return await self._memories_with_links(session, list(memories)), total
+
+    async def _populate_link_locators(
+        self,
+        session,
+        memories: list[Memory],
+    ) -> None:
+        """Fill document_links/file_links from the association tables.
+
+        Memory.model_validate only sees loaded relationships; the locator lives on the
+        association row, so it is read back here in one query per table.
+        """
+        ids = [memory.id for memory in memories if memory.id is not None]
+        if not ids:
+            return
+        doc_rows = (
+            await session.execute(
+                select(
+                    memory_document_association.c.memory_id,
+                    memory_document_association.c.document_id,
+                    memory_document_association.c.locator,
+                ).where(memory_document_association.c.memory_id.in_(ids)),
+            )
+        ).all()
+        file_rows = (
+            await session.execute(
+                select(
+                    memory_file_association.c.memory_id,
+                    memory_file_association.c.file_id,
+                    memory_file_association.c.locator,
+                ).where(memory_file_association.c.memory_id.in_(ids)),
+            )
+        ).all()
+        doc_by_memory: dict[int, list[DocumentLink]] = {}
+        for memory_id, document_id, locator in doc_rows:
+            doc_by_memory.setdefault(memory_id, []).append(
+                DocumentLink(id=document_id, locator=locator),
+            )
+        file_by_memory: dict[int, list[FileLink]] = {}
+        for memory_id, file_id, locator in file_rows:
+            file_by_memory.setdefault(memory_id, []).append(
+                FileLink(id=file_id, locator=locator),
+            )
+        for memory in memories:
+            memory.document_links = doc_by_memory.get(memory.id, [])
+            memory.file_links = file_by_memory.get(memory.id, [])
+
+    async def _memories_with_links(
+        self,
+        session,
+        orms: list[MemoryTable],
+    ) -> list[Memory]:
+        """Validate ORM rows to Memory models with link locators attached."""
+        models = [Memory.model_validate(orm) for orm in orms]
+        await self._populate_link_locators(session, models)
+        return models
 
     async def _link_projects(
             self,
@@ -1342,10 +1463,14 @@ class PostgresMemoryRepository:
             self,
             session,
             memory: MemoryTable,
-            document_ids: list[int],
+            links: list[tuple[int, str | None]],
             user_id: UUID,
     ) -> None:
-        """Link memory to documents"""
+        """Link memory to documents, recording each link's locator.
+
+        links carries (document_id, locator) pairs; a null locator cites the work as a whole.
+        """
+        document_ids = [document_id for document_id, _ in links]
         stmt = select(DocumentsTable).where(
             DocumentsTable.id.in_(document_ids),
             DocumentsTable.user_id == user_id,
@@ -1358,16 +1483,26 @@ class PostgresMemoryRepository:
         if missing_ids:
             raise NotFoundError(f"Documents not found: {missing_ids}")
 
-        await session.run_sync(lambda sync_session: memory.documents.extend(documents))
+        await session.execute(
+            memory_document_association.insert(),
+            [
+                {"memory_id": memory.id, "document_id": document_id, "locator": locator}
+                for document_id, locator in links
+            ],
+        )
 
     async def _link_files(
             self,
             session,
             memory: MemoryTable,
-            file_ids: list[int],
+            links: list[tuple[int, str | None]],
             user_id: UUID,
     ) -> None:
-        """Link memory to files"""
+        """Link memory to files, recording each link's locator.
+
+        links carries (file_id, locator) pairs; a null locator cites the work as a whole.
+        """
+        file_ids = [file_id for file_id, _ in links]
         stmt = select(FilesTable).where(
             FilesTable.id.in_(file_ids),
             FilesTable.user_id == user_id,
@@ -1380,7 +1515,13 @@ class PostgresMemoryRepository:
         if missing_ids:
             raise NotFoundError(f"Files not found: {missing_ids}")
 
-        await session.run_sync(lambda sync_session: memory.files.extend(files))
+        await session.execute(
+            memory_file_association.insert(),
+            [
+                {"memory_id": memory.id, "file_id": file_id, "locator": locator}
+                for file_id, locator in links
+            ],
+        )
 
     async def _link_skills(
             self,
@@ -1434,7 +1575,7 @@ class PostgresMemoryRepository:
             )
             result = await session.execute(stmt)
             memories_orm = result.scalars().all()
-            return [Memory.model_validate(m) for m in memories_orm]
+            return await self._memories_with_links(session, list(memories_orm))
 
     async def reset_embedding_storage(self) -> None:
         """Alter embedding column to match new EMBEDDING_DIMENSIONS.
@@ -1539,7 +1680,7 @@ class PostgresMemoryRepository:
             )
             result = await session.execute(stmt)
             memories_orm = result.scalars().unique().all()
-            return [Memory.model_validate(m) for m in memories_orm]
+            return await self._memories_with_links(session, list(memories_orm))
 
     async def upsert_targeted_embeddings(
         self,

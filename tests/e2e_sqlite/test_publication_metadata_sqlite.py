@@ -8,7 +8,6 @@ NIST = {
     "edition": "Revision 5",
     "publisher": "National Institute of Standards and Technology",
     "identifiers": {"doi": "10.6028/NIST.SP.800-53r5", "nist": "SP 800-53 Rev. 5"},
-    "locator": "AC-2 Account Management",
 }
 
 
@@ -31,10 +30,10 @@ async def test_rest_document_round_trip(http_client):
     assert fetched.json()["publication"] == NIST
 
     updated = await http_client.put(f"/api/v1/documents/{body['id']}", json={
-        "publication": {**NIST, "locator": "AC-3 Access Enforcement"},
+        "publication": {**NIST, "edition": "Revision 5.1"},
     })
     assert updated.status_code == 200
-    assert updated.json()["publication"]["locator"] == "AC-3 Access Enforcement"
+    assert updated.json()["publication"]["edition"] == "Revision 5.1"
     assert updated.json()["publication"]["identifiers"] == NIST["identifiers"]
 
 
@@ -109,10 +108,10 @@ async def test_mcp_document_round_trip(mcp_client):
         "tool_name": "update_document",
         "arguments": {
             "document_id": document["id"],
-            "publication": {**NIST, "locator": "AU-2 Event Logging"},
+            "publication": {**NIST, "edition": "Revision 5.1"},
         },
     })
-    assert updated.data["publication"]["locator"] == "AU-2 Event Logging"
+    assert updated.data["publication"]["edition"] == "Revision 5.1"
     assert updated.data["publication"]["year"] == 2020
 
 

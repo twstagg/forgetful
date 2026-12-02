@@ -136,7 +136,7 @@ class DocumentRepository(Protocol):
         self,
         user_id: UUID,
         document_id: int,
-    ) -> list[tuple[int, str]]:
+    ) -> list[tuple[int, str, str | None]]:
         """Get all memories linked to a specific document
 
         Args:
@@ -144,7 +144,7 @@ class DocumentRepository(Protocol):
             document_id: Document ID to get memories for
 
         Returns:
-            List of (memory_id, title) tuples for memories linked to this document
+            List of (memory_id, title, locator) tuples for memories linked to this document
 
         Raises:
             NotFoundError: If document not found or not owned by user

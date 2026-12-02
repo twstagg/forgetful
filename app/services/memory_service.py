@@ -344,7 +344,7 @@ class MemoryService:
             updates = updated_memory.model_dump(exclude_unset=True)
             # Explicit nulls were removed before provenance and change detection.
             # skill_ids retains its existing repository limitation (issue #96).
-            relationships = {"project_ids", "code_artifact_ids", "document_ids", "file_ids"}
+            relationships = {"project_ids", "code_artifact_ids", "document_ids", "document_links", "file_ids", "file_links"}
             proposed_data.update({
                 key: value for key, value in updates.items()
                 if key not in relationships or value is not None

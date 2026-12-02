@@ -23,7 +23,6 @@ NIST = Publication(
     edition="Revision 5",
     publisher="National Institute of Standards and Technology",
     identifiers={"doi": "10.6028/NIST.SP.800-53r5", "nist": "SP 800-53 Rev. 5"},
-    locator="AC-2 Account Management",
 )
 
 
@@ -52,7 +51,7 @@ def test_a_full_bibliographic_record_validates():
     assert record["year"] == 2020
     assert record["authors"] == ["Joint Task Force"]
     assert record["identifiers"]["doi"] == "10.6028/NIST.SP.800-53r5"
-    assert record["locator"] == "AC-2 Account Management"
+    assert "locator" not in record
 
 
 @pytest.mark.parametrize("payload", [
@@ -96,7 +95,6 @@ async def test_document_round_trip_preserves_every_field(document_store):
     assert stored.publication.edition == "Revision 5"
     assert stored.publication.publisher == NIST.publisher
     assert stored.publication.identifiers == NIST.identifiers
-    assert stored.publication.locator == "AC-2 Account Management"
 
 
 async def test_file_round_trip_preserves_the_standards_case(file_store):
@@ -108,7 +106,6 @@ async def test_file_round_trip_preserves_the_standards_case(file_store):
     stored = await service.get_file(user_id, created.id)
 
     assert stored.publication == NIST
-    assert stored.publication.locator == "AC-2 Account Management"
 
 
 async def test_update_changes_one_field_and_leaves_the_rest(file_store):
@@ -119,15 +116,15 @@ async def test_update_changes_one_field_and_leaves_the_rest(file_store):
     updated = (await service.update_file(
         user_id,
         created.id,
-        FileUpdate(publication=Publication(**{**NIST.model_dump(), "locator": "AC-3"})),
+        FileUpdate(publication=Publication(**{**NIST.model_dump(), "edition": "Revision 5.1"})),
     )).file
 
-    assert updated.publication.locator == "AC-3"
+    assert updated.publication.edition == "Revision 5.1"
     assert updated.publication.title == NIST.title
     assert updated.publication.identifiers == NIST.identifiers
 
     stored = await service.get_file(user_id, created.id)
-    assert stored.publication.locator == "AC-3"
+    assert stored.publication.edition == "Revision 5.1"
 
 
 async def test_explicit_null_clears_the_publication_record(document_store):

@@ -68,7 +68,7 @@ async def test_get_document_memories_tool(mcp_client):
     assert result.data == {
         "memory_ids": [linked["id"]],
         "count": 1,
-        "memories": [{"id": linked["id"], "title": "Linked to the document"}],
+        "memories": [{"id": linked["id"], "title": "Linked to the document", "locator": None}],
     }
 
 
@@ -87,7 +87,7 @@ async def test_get_file_memories_tool(mcp_client):
     assert result.data == {
         "memory_ids": [linked["id"]],
         "count": 1,
-        "memories": [{"id": linked["id"], "title": "Linked to the file"}],
+        "memories": [{"id": linked["id"], "title": "Linked to the file", "locator": None}],
     }
 
 
@@ -167,7 +167,7 @@ async def test_document_memories_rest_route(http_client):
     assert response.json() == {
         "memory_ids": [memory_id],
         "count": 1,
-        "memories": [{"id": memory_id, "title": "Linked over REST"}],
+        "memories": [{"id": memory_id, "title": "Linked over REST", "locator": None}],
     }
 
 
@@ -200,7 +200,7 @@ async def test_file_memories_rest_route(http_client):
     assert response.json() == {
         "memory_ids": [memory_id],
         "count": 1,
-        "memories": [{"id": memory_id, "title": "Linked file over REST"}],
+        "memories": [{"id": memory_id, "title": "Linked file over REST", "locator": None}],
     }
 
 
@@ -218,3 +218,54 @@ async def test_file_memories_rest_route_returns_404_for_unknown_file(http_client
 
     assert response.status_code == 404
     assert response.json() == {"error": "File not found"}
+
+
+@pytest.mark.asyncio
+async def test_create_memory_with_document_links_tool(mcp_client):
+    """document_links ride the MCP create path and come back with locators."""
+    document = await _create_document(mcp_client)
+    linked = await _create_memory(
+        mcp_client, "Linked at a control",
+        document_links=[{"id": document["id"], "locator": "AC-2"}],
+    )
+
+    assert linked["document_links"] == [{"id": document["id"], "locator": "AC-2"}]
+
+    result = await mcp_client.call_tool("execute_forgetful_tool", {
+        "tool_name": "get_document_memories",
+        "arguments": {"document_id": document["id"]},
+    })
+
+    assert result.data == {
+        "memory_ids": [linked["id"]],
+        "count": 1,
+        "memories": [{"id": linked["id"], "title": "Linked at a control", "locator": "AC-2"}],
+    }
+
+
+@pytest.mark.asyncio
+async def test_update_memory_with_file_links_tool(mcp_client):
+    """file_links replace the file links on update, locators included."""
+    stored = await _create_file(mcp_client)
+    linked = await _create_memory(mcp_client, "Plain at first", file_ids=[stored["id"]])
+
+    result = await mcp_client.call_tool("execute_forgetful_tool", {
+        "tool_name": "update_memory",
+        "arguments": {
+            "memory_id": linked["id"],
+            "file_links": [{"id": stored["id"], "locator": "p. 12"}],
+        },
+    })
+
+    assert result.data["file_links"] == [{"id": stored["id"], "locator": "p. 12"}]
+
+    result = await mcp_client.call_tool("execute_forgetful_tool", {
+        "tool_name": "get_file_memories",
+        "arguments": {"file_id": stored["id"]},
+    })
+
+    assert result.data == {
+        "memory_ids": [linked["id"]],
+        "count": 1,
+        "memories": [{"id": linked["id"], "title": "Plain at first", "locator": "p. 12"}],
+    }

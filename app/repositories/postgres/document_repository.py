@@ -341,7 +341,7 @@ class PostgresDocumentRepository:
         self,
         user_id: UUID,
         document_id: int,
-    ) -> list[tuple[int, str]]:
+    ) -> list[tuple[int, str, str | None]]:
         """Get all memories linked to a specific document
 
         Args:
@@ -349,7 +349,7 @@ class PostgresDocumentRepository:
             document_id: Document ID to get memories for
 
         Returns:
-            List of (memory_id, title) tuples ordered by memory_id
+            List of (memory_id, title, locator) tuples ordered by memory_id
 
         Raises:
             NotFoundError: If document not found or not owned by user
@@ -365,10 +365,11 @@ class PostgresDocumentRepository:
                 if document_result.scalar_one_or_none() is None:
                     raise NotFoundError(f"Document {document_id} not found")
 
-                # Query the association table for memory id/title pairs
+                # Query the association table for memory id/title/locator triples
                 stmt = select(
                     memory_document_association.c.memory_id,
                     MemoryTable.title,
+                    memory_document_association.c.locator,
                 ).select_from(
                     memory_document_association,
                 ).join(
@@ -382,7 +383,7 @@ class PostgresDocumentRepository:
                 )
 
                 result = await session.execute(stmt)
-                return [(row.memory_id, row.title) for row in result]
+                return [(row.memory_id, row.title, row.locator) for row in result]
 
         except NotFoundError:
             raise

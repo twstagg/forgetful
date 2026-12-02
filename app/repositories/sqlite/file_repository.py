@@ -342,7 +342,7 @@ class SqliteFileRepository:
         self,
         user_id: UUID,
         file_id: int,
-    ) -> list[tuple[int, str]]:
+    ) -> list[tuple[int, str, str | None]]:
         """Get all memories linked to a specific file
 
         Args:
@@ -350,7 +350,7 @@ class SqliteFileRepository:
             file_id: File ID to get memories for
 
         Returns:
-            List of (memory_id, title) tuples ordered by memory_id
+            List of (memory_id, title, locator) tuples ordered by memory_id
 
         Raises:
             NotFoundError: If file not found or not owned by user
@@ -366,10 +366,11 @@ class SqliteFileRepository:
                 if file_result.scalar_one_or_none() is None:
                     raise NotFoundError(f"File {file_id} not found")
 
-                # Query the association table for memory id/title pairs
+                # Query the association table for memory id/title/locator triples
                 stmt = select(
                     memory_file_association.c.memory_id,
                     MemoryTable.title,
+                    memory_file_association.c.locator,
                 ).select_from(
                     memory_file_association,
                 ).join(
@@ -383,7 +384,7 @@ class SqliteFileRepository:
                 )
 
                 result = await session.execute(stmt)
-                return [(row.memory_id, row.title) for row in result]
+                return [(row.memory_id, row.title, row.locator) for row in result]
 
         except NotFoundError:
             raise

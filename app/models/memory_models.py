@@ -5,6 +5,52 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serial
 
 from app.config.settings import settings
 
+#: Longest locator accepted on a memory-source link, matching the source_repo convention.
+#: A locator names the part of the source a memory cites: a control, a page, a section.
+LINK_LOCATOR_MAX_LENGTH = 200
+
+
+class DocumentLink(BaseModel):
+    """One memory-to-document link with the position cited.
+
+    The locator qualifies the link, not either endpoint: two memories can cite one
+    document at different controls. Null means the work as a whole.
+    """
+
+    id: int = Field(..., description="Document ID to link")
+    locator: str | None = Field(
+        default=None,
+        max_length=LINK_LOCATOR_MAX_LENGTH,
+        description="Position inside the document: section, control, page or range. Null cites the whole work.",
+    )
+
+    @field_validator("locator")
+    @classmethod
+    def _clean_locator(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class FileLink(BaseModel):
+    """One memory-to-file link with the position cited."""
+
+    id: int = Field(..., description="File ID to link")
+    locator: str | None = Field(
+        default=None,
+        max_length=LINK_LOCATOR_MAX_LENGTH,
+        description="Position inside the file: section, control, page or range. Null cites the whole work.",
+    )
+
+    @field_validator("locator")
+    @classmethod
+    def _clean_locator(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
 
 class MemoryCreate(BaseModel):
     """Request model for creating a memory
@@ -63,9 +109,17 @@ class MemoryCreate(BaseModel):
         default=None,
         description="Document IDs to link (create documents first). Links detailed analysis/narrative to this atomic memory.",
     )
+    document_links: list[DocumentLink] | None = Field(
+        default=None,
+        description="Document links with the position cited, e.g. [{'id': 4, 'locator': 'AC-2'}]. Takes precedence over document_ids when both are given.",
+    )
     file_ids: list[int] | None = Field(
         default=None,
         description="File IDs to link (create files first). Links binary assets (images, PDFs, etc.) to this memory.",
+    )
+    file_links: list[FileLink] | None = Field(
+        default=None,
+        description="File links with the position cited. Takes precedence over file_ids when both are given.",
     )
     skill_ids: list[int] | None = Field(
         default=None,
@@ -189,9 +243,17 @@ class MemoryUpdate(BaseModel):
         None,
         description="New document links. Replaces existing if provided, unchanged if null.",
     )
+    document_links: list[DocumentLink] | None = Field(
+        None,
+        description="New document links with locators. Replaces existing if provided, unchanged if null. Takes precedence over document_ids when both are given.",
+    )
     file_ids: list[int] | None = Field(
         None,
         description="New file links. Replaces existing if provided, unchanged if null.",
+    )
+    file_links: list[FileLink] | None = Field(
+        None,
+        description="New file links with locators. Replaces existing if provided, unchanged if null. Takes precedence over file_ids when both are given.",
     )
     skill_ids: list[int] |None = Field(
         None,
@@ -286,7 +348,9 @@ class Memory(MemoryCreate):
     linked_memory_ids: list[int] = Field(default_factory=list)
     code_artifact_ids: list[int] = Field(default_factory=list, description="Linked code artifact IDs")
     document_ids: list[int] = Field(default_factory=list, description="Linked document IDs")
+    document_links: list[DocumentLink] = Field(default_factory=list, description="Linked documents with the position each memory cites")
     file_ids: list[int] = Field(default_factory=list, description="Linked file IDs")
+    file_links: list[FileLink] = Field(default_factory=list, description="Linked files with the position each memory cites")
     skill_ids: list[int] = Field(default_factory=list, description="Linked skill Ids")
 
     # Lifecycle management fields
@@ -371,7 +435,9 @@ class MemoryCreateResponse(BaseModel):
     project_ids: list[int] = Field(default_factory=list)
     code_artifact_ids: list[int] = Field(default_factory=list)
     document_ids: list[int] = Field(default_factory=list)
+    document_links: list[DocumentLink] = Field(default_factory=list)
     file_ids: list[int] = Field(default_factory=list)
+    file_links: list[FileLink] = Field(default_factory=list)
     skill_ids: list[int] = Field(default_factory=list)
     similar_memories: list[MemorySummary] = Field(
         default_factory=list,

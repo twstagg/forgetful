@@ -133,7 +133,10 @@ def register(mcp: FastMCP):
         return JSONResponse({
             "memory_ids": memory_ids,
             "count": count,
-            "memories": [{"id": mid, "title": title} for mid, title in memories],
+            "memories": [
+                {"id": mid, "title": title, "locator": locator}
+                for mid, title, locator in memories
+            ],
         })
 
     @mcp.custom_route("/api/v1/documents", methods=["POST"])

@@ -51,19 +51,24 @@ memory_code_artifact_association = Table(
 )
 
 # Association table for many-to-many relationship between memories and documents
+# locator names the part of the document the memory cites (section, control, page or
+# range); null means the work as a whole. It qualifies the link, not either endpoint.
 memory_document_association = Table(
     "memory_document_association",
     Base.metadata,
     Column("memory_id", Integer, ForeignKey("memories.id", ondelete="CASCADE"), primary_key=True),
     Column("document_id", Integer, ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True),
+    Column("locator", String(200), nullable=True),
 )
 
 # Association table for many-to-many relationship between memories and files
+# locator names the part of the file the memory cites; null means the work as a whole.
 memory_file_association = Table(
     "memory_file_association",
     Base.metadata,
     Column("memory_id", Integer, ForeignKey("memories.id", ondelete="CASCADE"), primary_key=True),
     Column("file_id", Integer, ForeignKey("files.id", ondelete="CASCADE"), primary_key=True),
+    Column("locator", String(200), nullable=True),
 )
 
 # Association table for many-to-many relationship between entities and files

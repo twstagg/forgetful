@@ -66,7 +66,7 @@ async def test_get_document_memories_e2e(mcp_client):
     assert result.data == {
         "memory_ids": [linked["id"]],
         "count": 1,
-        "memories": [{"id": linked["id"], "title": "Linked to the document"}],
+        "memories": [{"id": linked["id"], "title": "Linked to the document", "locator": None}],
     }
 
 
@@ -85,7 +85,7 @@ async def test_get_file_memories_e2e(mcp_client):
     assert result.data == {
         "memory_ids": [linked["id"]],
         "count": 1,
-        "memories": [{"id": linked["id"], "title": "Linked to the file"}],
+        "memories": [{"id": linked["id"], "title": "Linked to the file", "locator": None}],
     }
 
 

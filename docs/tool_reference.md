@@ -188,7 +188,9 @@ Create an atomic memory with automatic linking to related memories.
 - `tags` (required): Categorization tags (max 10)
 - `project_ids` (optional): Project IDs to link
 - `document_ids` (optional): Document IDs to link
+- `document_links` (optional): Document links with the position cited, e.g. `[{"id": 2, "locator": "AC-2"}]`; takes precedence over `document_ids`
 - `file_ids` (optional): Existing file IDs to link (files must belong to the current user; unknown IDs fail)
+- `file_links` (optional): File links with the position cited; takes precedence over `file_ids`
 - `code_artifact_ids` (optional): Code artifact IDs to link
 
 **Provenance Tracking (optional):**
@@ -311,6 +313,8 @@ Update existing memory fields (PATCH semantics - only updates provided fields).
 - `keywords` (optional): Updated keywords
 - `tags` (optional): Updated tags
 - `file_ids` (optional): Replaces existing file links; `[]` clears them; omit to leave them unchanged
+- `document_links` (optional): Replaces existing document links with locators, e.g. `[{"id": 3, "locator": "AC-3"}]`; takes precedence over `document_ids`
+- `file_links` (optional): Replaces existing file links with locators; takes precedence over `file_ids`
 
 **Provenance Tracking (optional):**
 - `source_repo` (optional): Repository source (e.g., 'owner/repo')
@@ -805,8 +809,9 @@ Create a document for long-form content.
 - `project_id` (optional): Link to project
 - `publication` (optional): Bibliographic details of the work, as an object with `title`,
   `authors` (list), `year`, `edition`, `publisher`, `identifiers` (map such as
-  `{"doi": "10.6028/NIST.SP.800-53r5"}`) and `locator` (section, control or page inside the
-  work). Unknown keys are rejected
+  `{"doi": "10.6028/NIST.SP.800-53r5"}`). Unknown keys are rejected. Where inside the
+  work a memory cites is recorded on the memory link (`document_links` / `file_links`),
+  not on the publication record
 
 **Returns:**
 - Flat document object after create, with `plugin_warnings` only when nonempty. Before-save
@@ -918,14 +923,14 @@ Get every memory directly linked to a document.
 **Returns:**
 - `memory_ids`: Linked memory IDs, ordered by ID
 - `count`: Number of linked memories
-- `memories`: `{id, title}` objects in the same order as `memory_ids`
+- `memories`: `{id, title, locator}` objects in the same order as `memory_ids`
 - The full set is always returned (no pagination). An existing document with no links returns
   empty lists; a missing or inaccessible document raises a not found error.
 
 **Example:**
 ```python
 execute_forgetful_tool("get_document_memories", {"document_id": 89})
-# Returns: {"memory_ids": [4, 9], "count": 2, "memories": [{"id": 4, "title": "Migration checklist"}, {"id": 9, "title": "Incident review"}]}
+# Returns: {"memory_ids": [4, 9], "count": 2, "memories": [{"id": 4, "title": "Migration checklist", "locator": "AC-2"}, {"id": 9, "title": "Incident review", "locator": null}]}
 ```
 
 ### `update_document`

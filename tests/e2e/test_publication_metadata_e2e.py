@@ -15,7 +15,6 @@ NIST = {
     "edition": "Revision 5",
     "publisher": "National Institute of Standards and Technology",
     "identifiers": {"doi": "10.6028/NIST.SP.800-53r5"},
-    "locator": "AC-2 Account Management",
 }
 
 
@@ -40,10 +39,10 @@ async def test_document_publication_round_trip_on_postgres(mcp_client):
     updated = await mcp_client.call_tool("execute_forgetful_tool", {
         "tool_name": "update_document", "arguments": {
             "document_id": document["id"],
-            "publication": {**NIST, "locator": "SI-4 System Monitoring"},
+            "publication": {**NIST, "edition": "Revision 5.1"},
         },
     })
-    assert updated.data["publication"]["locator"] == "SI-4 System Monitoring"
+    assert updated.data["publication"]["edition"] == "Revision 5.1"
     assert updated.data["publication"]["identifiers"] == NIST["identifiers"]
 
 

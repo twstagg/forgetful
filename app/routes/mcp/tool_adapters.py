@@ -121,6 +121,29 @@ def _coerce_int_ids(vals: Any, param_name: str = "ids") -> list[int]:
     return [_coerce_int_id(vals, param_name)]
 
 
+def _coerce_source_links(vals: Any, param_name: str) -> list[dict]:
+    """Validate link structures of the form {"id": int, "locator": str | None}.
+
+    The locator is passed through untouched; the Pydantic link model strips it and
+    maps a blank value to null. A missing id or a non-mapping entry is a client error.
+    """
+    if vals is None:
+        raise ValueError(f"{param_name} cannot be None")
+    if not isinstance(vals, (list, tuple)):
+        raise ValueError(f"{param_name} must be a list of {{id, locator}} objects")
+    coerced = []
+    for entry in vals:
+        if not isinstance(entry, dict):
+            raise ValueError(f"{param_name} entries must be {{id, locator}} objects")
+        if "id" not in entry:
+            raise ValueError(f"{param_name} entries require an id")
+        coerced.append({
+            "id": _coerce_int_id(entry["id"], f"{param_name}.id"),
+            "locator": entry.get("locator"),
+        })
+    return coerced
+
+
 # ============================================================================
 # User Tool Adapters
 # ============================================================================
@@ -192,7 +215,9 @@ class MemoryToolAdapters:
         project_ids: list[int] | None = None,
         code_artifact_ids: list[int] | None = None,
         document_ids: list[int] | None = None,
+        document_links: list[dict] | None = None,
         file_ids: list[int] | None = None,
+        file_links: list[dict] | None = None,
         # Provenance tracking fields
         source_repo: str | None = None,
         source_files: list[str] | None = None,
@@ -215,8 +240,12 @@ class MemoryToolAdapters:
             code_artifact_ids = [_coerce_int_id(x, "code_artifact_ids") for x in code_artifact_ids]
         if document_ids is not None:
             document_ids = [_coerce_int_id(x, "document_ids") for x in document_ids]
+        if document_links is not None:
+            document_links = _coerce_source_links(document_links, "document_links")
         if file_ids is not None:
             file_ids = _coerce_int_ids(file_ids, "file_ids")
+        if file_links is not None:
+            file_links = _coerce_source_links(file_links, "file_links")
 
         memory_data = MemoryCreate(
             title=title,
@@ -228,7 +257,9 @@ class MemoryToolAdapters:
             project_ids=project_ids,
             code_artifact_ids=code_artifact_ids,
             document_ids=document_ids,
+            document_links=document_links,
             file_ids=file_ids,
+            file_links=file_links,
             source_repo=source_repo,
             source_files=source_files,
             source_url=source_url,
@@ -273,7 +304,9 @@ class MemoryToolAdapters:
             project_ids=memory.project_ids,
             code_artifact_ids=memory.code_artifact_ids,
             document_ids=memory.document_ids,
+            document_links=[link.model_dump() for link in memory.document_links],
             file_ids=memory.file_ids,
+            file_links=[link.model_dump() for link in memory.file_links],
             similar_memories=similar_memories,
             obsolete_matches=obsolete_matches,
             plugin_warnings=write_result.plugin_warnings,
@@ -351,7 +384,9 @@ class MemoryToolAdapters:
         project_ids: list[int] | None = None,
         code_artifact_ids: list[int] | None = None,
         document_ids: list[int] | None = None,
+        document_links: list[dict] | None = None,
         file_ids: list[int] | None = None,
+        file_links: list[dict] | None = None,
         # Provenance tracking fields
         source_repo: str | None = None,
         source_files: list[str] | None = None,
@@ -382,8 +417,12 @@ class MemoryToolAdapters:
             code_artifact_ids = [_coerce_int_id(x, "code_artifact_ids") for x in code_artifact_ids]
         if document_ids is not None:
             document_ids = [_coerce_int_id(x, "document_ids") for x in document_ids]
+        if document_links is not None:
+            document_links = _coerce_source_links(document_links, "document_links")
         if file_ids is not None:
             file_ids = _coerce_int_ids(file_ids, "file_ids")
+        if file_links is not None:
+            file_links = _coerce_source_links(file_links, "file_links")
 
         updated_dict = filter_none_values(
             title=title,
@@ -395,7 +434,9 @@ class MemoryToolAdapters:
             project_ids=project_ids,
             code_artifact_ids=code_artifact_ids,
             document_ids=document_ids,
+            document_links=document_links,
             file_ids=file_ids,
+            file_links=file_links,
             source_repo=source_repo,
             source_files=source_files,
             source_url=source_url,
@@ -1462,7 +1503,10 @@ class DocumentToolAdapters:
         return {
             "memory_ids": memory_ids,
             "count": count,
-            "memories": [{"id": mid, "title": title} for mid, title in memories],
+            "memories": [
+                {"id": mid, "title": title, "locator": locator}
+                for mid, title, locator in memories
+            ],
         }
 
 
@@ -2546,7 +2590,10 @@ class FileToolAdapters:
         return {
             "memory_ids": memory_ids,
             "count": count,
-            "memories": [{"id": mid, "title": title} for mid, title in memories],
+            "memories": [
+                {"id": mid, "title": title, "locator": locator}
+                for mid, title, locator in memories
+            ],
         }
 
 

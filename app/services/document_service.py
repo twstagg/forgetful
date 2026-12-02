@@ -228,7 +228,7 @@ class DocumentService:
         self,
         user_id: UUID,
         document_id: int,
-    ) -> tuple[list[int], int, list[tuple[int, str]]]:
+    ) -> tuple[list[int], int, list[tuple[int, str, str | None]]]:
         """Get all memories linked to a specific document
 
         Args:
@@ -237,7 +237,7 @@ class DocumentService:
 
         Returns:
             Tuple of (memory_ids_list, count, memories) where memories is a list of
-            (memory_id, title) tuples in the same order as memory_ids_list
+            (memory_id, title, locator) tuples in the same order as memory_ids_list
 
         Raises:
             NotFoundError: If document not found or not owned by user
@@ -254,7 +254,7 @@ class DocumentService:
             user_id=user_id,
             document_id=document_id,
         )
-        memory_ids = [memory_id for memory_id, _ in memories]
+        memory_ids = [memory_id for memory_id, _, _ in memories]
 
         logger.info(
             "document memories retrieved",
