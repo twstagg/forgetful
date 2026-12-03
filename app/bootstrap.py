@@ -378,10 +378,15 @@ async def build_runtime() -> Runtime:
         )
         # The capture adapter lives in the repository package, so it is passed in here rather
         # than imported by the service, which must not depend on integrations.
-        from app.repositories.fetching.web_source_fetcher import capture_supplied
+        from app.repositories.fetching.web_source_fetcher import (
+            WebSourceFetcher,
+            capture_supplied,
+        )
         from app.services.source_capture_service import SourceCaptureService
         source_capture_service = SourceCaptureService(
-            document_service, capture=capture_supplied,
+            document_service,
+            capture=capture_supplied,
+            fetch=WebSourceFetcher().fetch,
         )
         entity_service = EntityService(
             repos["entity"], event_bus=event_bus, write_plugin=entity_write_plugin,
@@ -516,7 +521,12 @@ async def dispose_runtime(runtime: Runtime) -> None:
         try:
             await _close_embedding_adapter(runtime.embedding_adapter)
         finally:
-            await runtime.db_adapter.dispose()
+            try:
+                close = getattr(runtime.services.source_capture, "aclose", None)
+                if close is not None:
+                    await close()
+            finally:
+                await runtime.db_adapter.dispose()
 
 
 async def _close_embedding_adapter(adapter) -> None:

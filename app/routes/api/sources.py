@@ -24,6 +24,7 @@ from app.exceptions import (
 )
 from app.middleware.auth import get_user_from_request
 from app.models.source_capture_models import (
+    FetchSourceRequest,
     SuppliedSourceRequest,
     SuppliedSourceResponse,
 )
@@ -38,7 +39,77 @@ def _serialisable_errors(error: ValidationError) -> list[dict]:
 
 
 def register(mcp: FastMCP):
-    """Register supplied-source routes with FastMCP"""
+    """Register source capture routes with FastMCP"""
+
+    @mcp.custom_route("/api/v1/sources/fetch", methods=["POST"])
+    async def fetch_source(request: Request) -> JSONResponse:
+        """Fetch a URL inline and store it when it is readable.
+
+        Request body: url is required; title, description, tags and project_id are
+        optional. Unlike /supplied, the server performs the request itself, behind
+        the same address guard and redirect cap as any server-side fetch: loopback,
+        link-local, private and reserved destinations are refused.
+
+        The fetch runs inside a bounded worker pool rather than on the request
+        handler, so a slow upstream ties up a worker slot instead of the event
+        loop; concurrent fetches stay capped. The response carries the same typed
+        outcome the supplied path produces, so the two paths are comparable.
+
+        Responses:
+            201: stored. The payload is the capture result plus document_id.
+            400: the request was malformed, for example invalid JSON, a missing or
+                non-http(s) URL, or a missing title when neither the caller nor the
+                page supplies one (the payload then carries status invalid_url).
+            422: the request was well formed and the fetch ran, but the content was
+                not stored. The payload carries the same shape with status set to
+                the typed outcome: timeout, network_error, too_many_redirects,
+                response_too_large, blocked_by_robots, blocked_address,
+                unsupported_content_type, bot_wall, paywall or extraction_empty.
+                That status is how a caller tells "the page had no prose" from
+                "the fetch failed" from "your request was malformed".
+            401, 404, 503 as for the other write routes.
+        """
+        try:
+            user = await get_user_from_request(request, mcp)
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=401)
+
+        try:
+            body = await request.json()
+        except ValueError:
+            return JSONResponse({"error": "Request body must be JSON"}, status_code=400)
+
+        try:
+            fetch_request = FetchSourceRequest(**body)
+        except ValidationError as e:
+            return JSONResponse({"error": _serialisable_errors(e)}, status_code=400)
+
+        try:
+            result, document, plugin_warnings = await mcp.source_capture_service.fetch(
+                user_id=user.id, request=fetch_request,
+            )
+        except WritePluginRejectedError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        except WritePluginUnavailableError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=503)
+        except NotFoundError as e:
+            return JSONResponse({"error": str(e)}, status_code=404)
+        except ValidationError as e:
+            # The extracted text can exceed the document limits even though the fetch fit.
+            return JSONResponse({"error": _serialisable_errors(e)}, status_code=400)
+
+        response = SuppliedSourceResponse.from_outcome(
+            result,
+            document_id=document.id if document is not None else None,
+            plugin_warnings=plugin_warnings,
+        )
+        payload = response.model_dump(mode="json")
+        if result.status is SourceFetchStatus.FETCHED:
+            return JSONResponse(payload, status_code=201)
+        if result.status is SourceFetchStatus.INVALID_URL:
+            # A URL the caller mistyped is a request problem, not a page problem.
+            return JSONResponse(payload, status_code=400)
+        return JSONResponse(payload, status_code=422)
 
     @mcp.custom_route("/api/v1/sources/supplied", methods=["POST"])
     async def capture_supplied_source(request: Request) -> JSONResponse:

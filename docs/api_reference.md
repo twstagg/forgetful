@@ -973,6 +973,41 @@ come from the caller or the page itself.
   `extraction_empty`, and `document_id` null.
 - `401`, `404` and `503` as for the other write routes.
 
+### POST /api/v1/sources/fetch
+
+Fetch a URL inline and store it when it is readable. This is the server-side twin of
+the supplied route above: same typed outcomes, same stored shape, except the server
+performs the request itself and records `retrieved_via: "server_fetch"`. The fetch runs
+inside a bounded worker pool rather than on the request handler, so a slow upstream ties
+up a worker slot instead of the event loop; concurrent fetches stay capped. Loopback,
+link-local, private and reserved destinations are refused, including on redirect hops.
+
+**Request Body:**
+```json
+{
+  "url": "https://example.com/article",
+  "title": "Optional title override",
+  "description": "Optional description override",
+  "tags": ["source"],
+  "project_id": null
+}
+```
+
+`url` is required and must be absolute `http`/`https`. Without a caller or page title
+the URL is used as the document title.
+
+**Responses:**
+- `201` when the content was stored. The payload is the capture result plus `document_id`.
+- `400` when the request is malformed: invalid JSON, a missing or non-absolute URL
+  (the payload then carries `status: "invalid_url"`), or extracted text over the
+  document limit.
+- `422` when the request was well formed and the fetch ran, but the content was not
+  stored. The payload carries the same shape with `status` set to the typed outcome:
+  `timeout`, `network_error`, `too_many_redirects`, `response_too_large`,
+  `blocked_by_robots`, `blocked_address`, `unsupported_content_type`, `bot_wall`,
+  `paywall` or `extraction_empty`, and `document_id` null.
+- `401`, `404` and `503` as for the other write routes.
+
 ---
 
 ## Code Artifacts

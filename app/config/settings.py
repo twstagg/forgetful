@@ -190,6 +190,7 @@ class Settings(BaseSettings):
     SOURCE_FETCH_RESPECT_ROBOTS: bool = True
     SOURCE_FETCH_ALLOW_PRIVATE_ADDRESSES: bool = False
     SOURCE_FETCH_ROBOTS_CACHE_SECONDS: int = Field(default=3600, ge=0)
+    SOURCE_FETCH_MAX_CONCURRENCY: int = Field(default=4, ge=1)
 
     # Entity Configuration
     ENTITY_NAME_MAX_LENGTH: int = 200            # DB limit: String(200)

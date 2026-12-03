@@ -1070,6 +1070,12 @@ without any outbound request. The settings below govern only the server's own fe
 - **Note**: Applies to the initial URL and to every redirect hop
 - **Example**: `SOURCE_FETCH_ALLOW_PRIVATE_ADDRESSES=false`
 
+### `SOURCE_FETCH_MAX_CONCURRENCY`
+- **Default**: `4`
+- **Description**: How many server-side fetches may run at once. Extra requests wait
+  rather than opening more connections
+- **Example**: `SOURCE_FETCH_MAX_CONCURRENCY=4`
+
 ---
 
 ## Skill Configuration

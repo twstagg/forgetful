@@ -97,6 +97,49 @@ class SuppliedSourceRequest(BaseModel):
         return value
 
 
+class FetchSourceRequest(BaseModel):
+    """One URL the caller asks the server to fetch itself.
+
+    The same fields the supplied path accepts, minus everything the caller would have
+    observed: there is no body to post and no response to describe, because the server
+    performs the request. ``url`` is required here, where the supplied path leaves it
+    optional for scans and files the caller already holds.
+    """
+
+    url: str = Field(
+        min_length=1,
+        max_length=2048,
+        description="URL for the server to fetch",
+    )
+    title: str | None = Field(
+        default=None,
+        max_length=settings.DOCUMENT_TITLE_MAX_LENGTH,
+        description="Override for the stored document title; the page title is used otherwise",
+    )
+    description: str | None = Field(
+        default=None,
+        max_length=settings.DOCUMENT_DESCRIPTION_MAX_LENGTH,
+        description="Override for the stored document description",
+    )
+    tags: list[str] = Field(
+        default_factory=list,
+        max_length=settings.DOCUMENT_TAGS_MAX_COUNT,
+        description="Tags for the stored document",
+    )
+    project_id: int | None = Field(
+        default=None,
+        description="Optional project for the stored document",
+    )
+
+    @field_validator("url")
+    @classmethod
+    def _clean_url(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("url must be a non-empty string")
+        return cleaned
+
+
 class SuppliedSourceResponse(BaseModel):
     """A capture result, plus the document it produced when there was one.
 
