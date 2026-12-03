@@ -273,6 +273,7 @@ class DocumentService:
         project_id: int | None = None,
         document_type: str | None = None,
         tags: list[str] | None = None,
+        source_url: str | None = None,
     ) -> list[DocumentSummary]:
         """List documents with optional filtering
 
@@ -281,6 +282,7 @@ class DocumentService:
             project_id: Optional filter by project
             document_type: Optional filter by document type
             tags: Optional filter by tags (returns documents with ANY of these tags)
+            source_url: Optional filter by exact source URL
 
         Returns:
             List of DocumentSummary (lightweight, excludes full content)
@@ -300,6 +302,7 @@ class DocumentService:
             project_id=project_id,
             document_type=document_type,
             tags=tags,
+            source_url=source_url,
         )
 
         logger.info(
@@ -336,6 +339,7 @@ class DocumentService:
         project_id: int | None = None,
         document_type: str | None = None,
         tags: list[str] | None = None,
+        source_url: str | None = None,
         *,
         limit: int,
         offset: int,
@@ -346,6 +350,7 @@ class DocumentService:
             project_id=project_id,
             document_type=document_type,
             tags=tags,
+            source_url=source_url,
             limit=limit,
             offset=offset,
         )

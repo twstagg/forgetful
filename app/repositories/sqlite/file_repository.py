@@ -122,6 +122,7 @@ class SqliteFileRepository:
         project_id: int | None = None,
         mime_type: str | None = None,
         tags: list[str] | None = None,
+        source_url: str | None = None,
     ) -> list[FileSummary]:
         """List files with optional filtering (excludes binary data)
 
@@ -130,6 +131,7 @@ class SqliteFileRepository:
             project_id: Optional filter by project
             mime_type: Optional filter by MIME type
             tags: Optional filter by tags (returns files with ANY of these tags)
+        source_url: Optional filter by exact source URL
 
         Returns:
             List of FileSummary (lightweight, excludes base64 data)
@@ -145,6 +147,11 @@ class SqliteFileRepository:
 
                 if mime_type:
                     stmt = stmt.where(FilesTable.mime_type == mime_type)
+
+                # Exact source-URL match. Ownership above still applies, so a URL the
+                # caller cannot read simply does not match.
+                if source_url is not None:
+                    stmt = stmt.where(FilesTable.source_url == source_url)
 
                 if tags:
                     # SQLite JSON array search - finds files with ANY of the provided tags
@@ -178,6 +185,7 @@ class SqliteFileRepository:
         project_id: int | None = None,
         mime_type: str | None = None,
         tags: list[str] | None = None,
+        source_url: str | None = None,
         *,
         limit: int,
         offset: int,
@@ -189,6 +197,8 @@ class SqliteFileRepository:
                 conditions.append(FilesTable.project_id == project_id)
             if mime_type:
                 conditions.append(FilesTable.mime_type == mime_type)
+            if source_url is not None:
+                conditions.append(FilesTable.source_url == source_url)
             if tags:
                 # Preserve the existing SQLite LIKE semantics, including wildcards.
                 tag_conditions = [

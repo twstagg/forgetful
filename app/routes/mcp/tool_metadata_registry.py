@@ -1440,6 +1440,7 @@ def register_document_tools_metadata(
                 {"name": "project_id", "type": "Optional[int]", "description": "Filter by project", "required": False, "default": None, "example": 1},
                 {"name": "document_type", "type": "Optional[str]", "description": "Filter by type", "required": False, "default": None, "example": "markdown"},
                 {"name": "tags", "type": "Optional[List[str]]", "description": "Filter by tags", "required": False, "default": None, "example": ["documentation"]},
+                {"name": "source_url", "type": "Optional[str]", "description": "Only documents with this exact source URL", "required": False, "default": None, "example": "https://example.com/article"},
             ],
             "returns": "Dictionary with documents list and count",
             "examples": [
@@ -2413,6 +2414,7 @@ def register_file_tools_metadata(
                 {"name": "project_id", "type": "Optional[int]", "description": "Filter by project", "required": False, "default": None, "example": 1},
                 {"name": "mime_type", "type": "Optional[str]", "description": "Filter by MIME type", "required": False, "default": None, "example": "image/png"},
                 {"name": "tags", "type": "Optional[List[str]]", "description": "Filter by tags", "required": False, "default": None, "example": ["screenshot", "ui"]},
+                {"name": "source_url", "type": "Optional[str]", "description": "Only files with this exact source URL", "required": False, "default": None, "example": "https://example.com/diagram.png"},
             ],
             "returns": "Dictionary with files list (summaries, no data) and count",
             "examples": [

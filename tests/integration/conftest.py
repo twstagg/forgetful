@@ -1107,6 +1107,7 @@ class InMemoryDocumentRepository(DocumentRepository):
         project_id: int | None = None,
         document_type: str | None = None,
         tags: list[str] | None = None,
+        source_url: str | None = None,
     ) -> list[DocumentSummary]:
         user_documents = self._documents.get(user_id, {})
         documents = list(user_documents.values())
@@ -1117,14 +1118,16 @@ class InMemoryDocumentRepository(DocumentRepository):
             documents = [d for d in documents if d.document_type == document_type]
         if tags:
             documents = [d for d in documents if any(t in d.tags for t in tags)]
+        if source_url is not None:
+            documents = [d for d in documents if d.source_url == source_url]
 
         documents.sort(key=lambda d: d.created_at, reverse=True)
         return [DocumentSummary.model_validate(d) for d in documents]
 
 
-    async def list_documents_page(self, user_id: UUID, project_id: int | None=None, document_type: str | None=None, tags: list[str] | None=None, *, limit: int, offset: int) -> tuple[list[DocumentSummary], int]:
+    async def list_documents_page(self, user_id: UUID, project_id: int | None=None, document_type: str | None=None, tags: list[str] | None=None, source_url: str | None=None, *, limit: int, offset: int) -> tuple[list[DocumentSummary], int]:
         """Explicit in-memory test seam; full-list filters remain authoritative."""
-        rows = await self.list_documents(user_id=user_id, project_id=project_id, document_type=document_type, tags=tags)
+        rows = await self.list_documents(user_id=user_id, project_id=project_id, document_type=document_type, tags=tags, source_url=source_url)
         rows.sort(key=lambda row: (row.created_at, row.id), reverse=True)
         return rows[offset:offset + limit], len(rows)
 
@@ -1232,6 +1235,7 @@ class InMemoryFileRepository(FileRepository):
         project_id: int | None = None,
         mime_type: str | None = None,
         tags: list[str] | None = None,
+        source_url: str | None = None,
     ) -> list[FileSummary]:
         user_files = self._files.get(user_id, {})
         files = list(user_files.values())
@@ -1242,14 +1246,16 @@ class InMemoryFileRepository(FileRepository):
             files = [f for f in files if f.mime_type == mime_type]
         if tags:
             files = [f for f in files if any(t in f.tags for t in tags)]
+        if source_url is not None:
+            files = [f for f in files if f.source_url == source_url]
 
         files.sort(key=lambda f: f.created_at, reverse=True)
         return [FileSummary.model_validate(f) for f in files]
 
 
-    async def list_files_page(self, user_id: UUID, project_id: int | None=None, mime_type: str | None=None, tags: list[str] | None=None, *, limit: int, offset: int) -> tuple[list[FileSummary], int]:
+    async def list_files_page(self, user_id: UUID, project_id: int | None=None, mime_type: str | None=None, tags: list[str] | None=None, source_url: str | None=None, *, limit: int, offset: int) -> tuple[list[FileSummary], int]:
         """Explicit in-memory test seam; full-list filters remain authoritative."""
-        rows = await self.list_files(user_id=user_id, project_id=project_id, mime_type=mime_type, tags=tags)
+        rows = await self.list_files(user_id=user_id, project_id=project_id, mime_type=mime_type, tags=tags, source_url=source_url)
         rows.sort(key=lambda row: (row.created_at, row.id), reverse=True)
         return rows[offset:offset + limit], len(rows)
 

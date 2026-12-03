@@ -129,6 +129,7 @@ class PostgresDocumentRepository:
         project_id: int | None = None,
         document_type: str | None = None,
         tags: list[str] | None = None,
+        source_url: str | None = None,
     ) -> list[DocumentSummary]:
         """List documents with optional filtering
 
@@ -137,6 +138,7 @@ class PostgresDocumentRepository:
             project_id: Optional filter by project
             document_type: Optional filter by document type
             tags: Optional filter by tags (returns documents with ANY of these tags)
+        source_url: Optional filter by exact source URL
 
         Returns:
             List of DocumentSummary (lightweight, excludes full content)
@@ -153,6 +155,11 @@ class PostgresDocumentRepository:
 
                 if document_type:
                     stmt = stmt.where(DocumentsTable.document_type == document_type)
+
+                # Exact source-URL match. Ownership above still applies, so a URL the
+                # caller cannot read simply does not match.
+                if source_url is not None:
+                    stmt = stmt.where(DocumentsTable.source_url == source_url)
 
                 if tags:
                     # GIN array overlap search - finds documents with ANY of the provided tags
@@ -183,6 +190,7 @@ class PostgresDocumentRepository:
         project_id: int | None = None,
         document_type: str | None = None,
         tags: list[str] | None = None,
+        source_url: str | None = None,
         *,
         limit: int,
         offset: int,
@@ -194,6 +202,8 @@ class PostgresDocumentRepository:
                 conditions.append(DocumentsTable.project_id == project_id)
             if document_type:
                 conditions.append(DocumentsTable.document_type == document_type)
+            if source_url is not None:
+                conditions.append(DocumentsTable.source_url == source_url)
             if tags:
                 conditions.append(DocumentsTable.tags.overlap(tags))
 

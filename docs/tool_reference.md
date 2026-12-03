@@ -885,6 +885,7 @@ List documents with optional filtering.
 - `project_id` (optional): Filter by project
 - `document_type` (optional): Filter by type
 - `tags` (optional): Filter by tags
+- `source_url` (optional): Only documents with this exact source URL
 
 **Returns:**
 - List of matching documents

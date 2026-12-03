@@ -62,6 +62,7 @@ class FileRepository(Protocol):
         project_id: int | None = None,
         mime_type: str | None = None,
         tags: list[str] | None = None,
+        source_url: str | None = None,
     ) -> list[FileSummary]:
         """List files with optional filtering (excludes binary data)
 
@@ -70,6 +71,7 @@ class FileRepository(Protocol):
             project_id: Optional filter by project
             mime_type: Optional filter by MIME type
             tags: Optional filter by tags (returns files with ANY of these tags)
+        source_url: Optional filter by exact source URL
 
         Returns:
             List of FileSummary (lightweight, excludes base64 data)
@@ -83,6 +85,7 @@ class FileRepository(Protocol):
         project_id: int | None = None,
         mime_type: str | None = None,
         tags: list[str] | None = None,
+        source_url: str | None = None,
         *,
         limit: int,
         offset: int,

@@ -20,7 +20,7 @@ from app.models.file_models import (
     FileUpdate,
 )
 from app.routes.api.list_pagination import parse_list_pagination
-from app.routes.api.params import parse_path_int
+from app.routes.api.params import parse_path_int, parse_str_param
 from app.routes.write_plugin_responses import FileDeleteResponse, FileWriteResponse
 from app.utils.validation_errors import validation_errors
 
@@ -40,6 +40,7 @@ def register(mcp: FastMCP):
             project_id: Filter by project
             mime_type: Filter by MIME type
             tags: Comma-separated tags (OR logic)
+            source_url: Only files with this exact source URL
         """
         try:
             user = await get_user_from_request(request, mcp)
@@ -54,6 +55,10 @@ def register(mcp: FastMCP):
         project_id_str = params.get("project_id")
         mime_type = params.get("mime_type")
         tags_str = params.get("tags")
+        try:
+            source_url = parse_str_param(params, "source_url")
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
 
         project_id = None
         if project_id_str:
@@ -73,6 +78,7 @@ def register(mcp: FastMCP):
             project_id=project_id,
             mime_type=mime_type,
             tags=tags,
+            source_url=source_url,
         )
 
         return JSONResponse({

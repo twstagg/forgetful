@@ -62,6 +62,7 @@ class DocumentRepository(Protocol):
         project_id: int | None = None,
         document_type: str | None = None,
         tags: list[str] | None = None,
+        source_url: str | None = None,
     ) -> list[DocumentSummary]:
         """List documents with optional filtering
 
@@ -70,6 +71,7 @@ class DocumentRepository(Protocol):
             project_id: Optional filter by project
             document_type: Optional filter by document type (e.g., 'markdown', 'text')
             tags: Optional filter by tags (returns documents with ANY of these tags)
+        source_url: Optional filter by exact source URL
 
         Returns:
             List of DocumentSummary (lightweight, excludes full content)
@@ -83,6 +85,7 @@ class DocumentRepository(Protocol):
         project_id: int | None = None,
         document_type: str | None = None,
         tags: list[str] | None = None,
+        source_url: str | None = None,
         *,
         limit: int,
         offset: int,

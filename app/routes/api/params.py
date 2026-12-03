@@ -28,6 +28,25 @@ def parse_int_param(
     return default if raw is None else _parse_int(name, raw)
 
 
+def parse_str_param(params: Mapping[str, Any], name: str) -> str | None:
+    """Parse an optional string query parameter.
+
+    Absent means "no filter" and returns None. A present-but-blank value raises
+    ValueError, because silently dropping it would return an unfiltered page.
+    The value is matched exactly as stored; nothing is stripped or normalised.
+
+    Raises:
+        ValueError: If the value is empty or whitespace only
+    """
+    if name not in params:
+        return None
+    raw = params.get(name)
+    value = raw if isinstance(raw, str) else str(raw)
+    if not value.strip():
+        raise ValueError(f"Invalid value for '{name}': must be a non-empty string")
+    return value
+
+
 def parse_path_int(request: Request, name: str) -> int:
     """Parse a required integer path parameter.
 

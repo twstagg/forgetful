@@ -836,6 +836,7 @@ List one page of documents.
 | `project_id` | int | Filter by project |
 | `document_type` | string | Filter by type |
 | `tags` | string | Comma-separated tags |
+| `source_url` | string | Only documents with this exact source URL |
 | `limit` | int | Page size, 1–100; default 20 |
 | `offset` | int | Results to skip; default 0 |
 
@@ -1055,6 +1056,7 @@ List one page of file summaries, without base64 file data.
 | `project_id` | int | Filter by project |
 | `mime_type` | string | Filter by MIME type |
 | `tags` | string | Comma-separated tags (OR logic) |
+| `source_url` | string | Only files with this exact source URL |
 
 **Response:**
 ```json

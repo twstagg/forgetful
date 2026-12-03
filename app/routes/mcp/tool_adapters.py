@@ -1398,6 +1398,7 @@ class DocumentToolAdapters:
         project_id: int | None = None,
         document_type: str | None = None,
         tags: list[str] | None = None,
+        source_url: str | None = None,
     ) -> dict:
         """Adapter for list_documents tool"""
         user = await get_user_from_auth(ctx)
@@ -1407,6 +1408,7 @@ class DocumentToolAdapters:
             project_id=project_id,
             document_type=document_type,
             tags=tags,
+            source_url=source_url,
         )
 
         return {"documents": result, "total_count": len(result)}
@@ -2551,6 +2553,7 @@ class FileToolAdapters:
         project_id: int | None = None,
         mime_type: str | None = None,
         tags: list[str] | None = None,
+        source_url: str | None = None,
     ) -> dict:
         """Adapter for list_files tool"""
         user = await get_user_from_auth(ctx)
@@ -2560,6 +2563,7 @@ class FileToolAdapters:
             project_id=project_id,
             mime_type=mime_type,
             tags=tags,
+            source_url=source_url,
         )
 
         return {"files": result, "total_count": len(result)}
