@@ -43,8 +43,13 @@ def use_stub_fetch(sqlite_app, result: SourceFetchResult):
         assert url == URL, url
         return result
 
+    from app.repositories.embeddings.bounded_executor import BoundedExecutor
+
     sqlite_app.source_capture_service = SourceCaptureService(
-        sqlite_app.document_service, capture=capture_supplied, fetch=stub_fetch,
+        sqlite_app.document_service,
+        capture=capture_supplied,
+        fetch=stub_fetch,
+        fetch_workers=BoundedExecutor(4),
     )
 
 

@@ -417,6 +417,7 @@ async def postgres_app(
         project_service = ProjectService(repos["project"], event_bus=event_bus)
         code_artifact_service = CodeArtifactService(repos["code_artifact"], event_bus=event_bus)
         document_service = DocumentService(repos["document"], event_bus=event_bus)
+        from app.repositories.embeddings.bounded_executor import BoundedExecutor
         from app.repositories.fetching.web_source_fetcher import (
             WebSourceFetcher,
             capture_supplied,
@@ -426,6 +427,7 @@ async def postgres_app(
             document_service,
             capture=capture_supplied,
             fetch=WebSourceFetcher().fetch,
+            fetch_workers=BoundedExecutor(settings.SOURCE_FETCH_MAX_CONCURRENCY),
         )
         entity_service = EntityService(repos["entity"], event_bus=event_bus)
         # Conditionally create file service behind FILES_ENABLED

@@ -12,6 +12,7 @@ a new concurrency mechanism.
 """
 import asyncio
 from collections.abc import Awaitable, Callable
+from typing import Any
 from uuid import UUID
 
 from app.config.logging_config import logging
@@ -36,7 +37,7 @@ class SourceCaptureService:
         document_service,
         capture: Callable[[SuppliedPage], SourceFetchResult],
         fetch: Callable[[str], Awaitable[SourceFetchResult]] | None = None,
-        fetch_max_concurrency: int | None = None,
+        fetch_workers: Any = None,
     ):
         """Wire the document writer and the pure capture adapter.
 
@@ -47,19 +48,17 @@ class SourceCaptureService:
                 than imported so this service depends on the capability, not the adapter package
             fetch: Async callable that fetches a URL and returns the same result shape.
                 When None, server-side fetching is unavailable and fetch() raises.
-            fetch_max_concurrency: Cap on simultaneous fetches; defaults to settings.
+            fetch_workers: Bounded executor that runs fetches. Passed in (by the composition
+                root, which owns integrations) rather than imported, for the same reason as
+                capture: services must not depend on repository packages. Must be supplied
+                together with fetch; without it, fetch() raises.
         """
         self._document_service = document_service
         self._capture = capture
         self._fetch = fetch
-        self._fetch_workers = None
-        if fetch is not None:
-            from app.repositories.embeddings.bounded_executor import BoundedExecutor
-
-            self._fetch_workers = BoundedExecutor(
-                fetch_max_concurrency if fetch_max_concurrency is not None
-                else settings.SOURCE_FETCH_MAX_CONCURRENCY,
-            )
+        self._fetch_workers = fetch_workers
+        if fetch is not None and fetch_workers is None:
+            raise ValueError("fetch_workers is required when fetch is provided")
 
     async def capture(
         self,
@@ -174,8 +173,6 @@ class SourceCaptureService:
 
 def _fallback_title(url: str) -> str:
     """Use the URL when the page declared no title, trimmed to the document limit."""
-    from app.config.settings import settings
-
     return url[: settings.DOCUMENT_TITLE_MAX_LENGTH]
 
 

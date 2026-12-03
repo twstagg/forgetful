@@ -222,6 +222,8 @@ async def build_sqlite_app(embedding_adapter, reranker_adapter, enabled_features
             project_service = ProjectService(project_repository, event_bus=None)
             code_artifact_service = CodeArtifactService(code_artifact_repository, event_bus=None)
             document_service = DocumentService(document_repository, event_bus=None)
+            from app.config.settings import settings
+            from app.repositories.embeddings.bounded_executor import BoundedExecutor
             from app.repositories.fetching.web_source_fetcher import (
                 WebSourceFetcher,
                 capture_supplied,
@@ -231,6 +233,7 @@ async def build_sqlite_app(embedding_adapter, reranker_adapter, enabled_features
                 document_service,
                 capture=capture_supplied,
                 fetch=WebSourceFetcher().fetch,
+                fetch_workers=BoundedExecutor(settings.SOURCE_FETCH_MAX_CONCURRENCY),
             )
             entity_service = EntityService(entity_repository, event_bus=None)
 

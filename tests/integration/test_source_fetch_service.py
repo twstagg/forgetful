@@ -16,8 +16,18 @@ from app.models.source_fetch_models import (
     SourceFetchStatus,
     SourceMetadata,
 )
+from app.repositories.embeddings.bounded_executor import BoundedExecutor
 from app.services.document_service import DocumentService
 from app.services.source_capture_service import SourceCaptureService
+
+
+def service_with_fetch(repo, user_id, bus, fetch, capacity=4):
+    return SourceCaptureService(
+        DocumentService(repo, event_bus=bus),
+        capture=_unused_capture,
+        fetch=fetch,
+        fetch_workers=BoundedExecutor(capacity),
+    )
 
 
 def fetched(text: str = "Rendered by the test double.", **metadata_changes) -> SourceFetchResult:
@@ -50,9 +60,7 @@ async def test_fetch_stores_a_document_and_marks_how_it_arrived(document_store):
         seen.append(url)
         return fetched()
 
-    service = SourceCaptureService(
-        DocumentService(repo, event_bus=bus), capture=_unused_capture, fetch=stub_fetch,
-    )
+    service = service_with_fetch(repo, user_id, bus, stub_fetch)
 
     result, document, warnings = await service.fetch(user_id, request())
 
@@ -76,9 +84,7 @@ async def test_caller_title_and_description_win_over_the_declared_ones(document_
     async def stub_fetch(url: str) -> SourceFetchResult:
         return fetched()
 
-    service = SourceCaptureService(
-        DocumentService(repo, event_bus=bus), capture=_unused_capture, fetch=stub_fetch,
-    )
+    service = service_with_fetch(repo, user_id, bus, stub_fetch)
 
     _, document, _ = await service.fetch(
         user_id, request(title="Caller title", description="Caller description"),
@@ -94,9 +100,7 @@ async def test_unusable_content_is_reported_and_not_stored(document_store):
     async def stub_fetch(url: str) -> SourceFetchResult:
         return failed(SourceFetchStatus.BOT_WALL)
 
-    service = SourceCaptureService(
-        DocumentService(repo, event_bus=bus), capture=_unused_capture, fetch=stub_fetch,
-    )
+    service = service_with_fetch(repo, user_id, bus, stub_fetch)
 
     result, document, warnings = await service.fetch(user_id, request())
 
@@ -111,9 +115,7 @@ async def test_failed_attempt_is_reported_and_not_stored(document_store):
     async def stub_fetch(url: str) -> SourceFetchResult:
         return failed(SourceFetchStatus.TIMEOUT)
 
-    service = SourceCaptureService(
-        DocumentService(repo, event_bus=bus), capture=_unused_capture, fetch=stub_fetch,
-    )
+    service = service_with_fetch(repo, user_id, bus, stub_fetch)
 
     result, document, _ = await service.fetch(user_id, request())
 
@@ -148,12 +150,7 @@ async def test_concurrent_fetches_stay_within_capacity(document_store):
         finally:
             in_flight -= 1
 
-    service = SourceCaptureService(
-        DocumentService(repo, event_bus=bus),
-        capture=_unused_capture,
-        fetch=stub_fetch,
-        fetch_max_concurrency=1,
-    )
+    service = service_with_fetch(repo, user_id, bus, stub_fetch, capacity=1)
 
     first = asyncio.ensure_future(service.fetch(user_id, request()))
     # Wait off-loop: a blocking wait here would starve the tasks being observed.
@@ -179,9 +176,7 @@ async def test_close_joins_workers(document_store):
     async def stub_fetch(url: str) -> SourceFetchResult:
         return fetched()
 
-    service = SourceCaptureService(
-        DocumentService(repo, event_bus=bus), capture=_unused_capture, fetch=stub_fetch,
-    )
+    service = service_with_fetch(repo, user_id, bus, stub_fetch)
     await service.aclose()
 
     with pytest.raises(RuntimeError):
