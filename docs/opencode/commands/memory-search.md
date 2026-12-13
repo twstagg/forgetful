@@ -13,12 +13,12 @@ Perform a semantic search using `execute_forgetful_tool("query_memory", {...})` 
 
 ## Search Parameters
 
-Use these parameters for the search:
+Use these parameters for the search. Set `query_context` to a short, specific statement of why the user is searching (what they are trying to do or decide with the results), based on their request and the current conversation. It is required and appended to the rerank query, so write it for this call rather than sending a fixed generic string or the angle-bracket text below literally:
 
 ```
 {
   "query": "<user's search query>",
-  "query_context": "User initiated search via /memory-search command",
+  "query_context": "<why this search is being performed, written specifically for this call>",
   "k": 5,
   "include_links": true,
   "max_links_per_primary": 3
