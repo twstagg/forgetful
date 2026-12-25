@@ -206,11 +206,29 @@ class ProjectService:
         *,
         limit: int | None = None,
         offset: int = 0,
+        internal: bool = False,
     ) -> tuple[list[GraphProjectionEntry], int]:
         """Narrow project rows for the compact graph projection."""
-        return await self.project_repo.list_graph_entries(
+        entries, total = await self.project_repo.list_graph_entries(
             user_id=user_id, limit=limit, offset=offset,
         )
+        if settings.ACTIVITY_TRACK_READS and self._event_bus:
+            await self._emit_event(
+                user_id=user_id,
+                entity_type=EntityType.PROJECT,
+                entity_id=0,
+                action=ActionType.INTERNAL if internal else ActionType.QUERIED,
+                snapshot=(
+                    {"count": len(entries), "total_count": total}
+                    if internal
+                    else {"result_ids": [entry.id for entry in entries], "total_count": total}
+                ),
+                metadata={
+                    "limit": limit,
+                    "offset": offset,
+                },
+            )
+        return entries, total
 
     async def get_project(self, user_id: UUID, project_id: int) -> Project:
         """Get single project by ID

@@ -1097,7 +1097,7 @@ def register(mcp: FastMCP):
 
         if include_entities:
             entity_entries, entity_total = await _collect_entries(
-                lambda limit, offset: mcp.entity_service.list_graph_entries(user_id=user.id, limit=limit, offset=offset),
+                lambda limit, offset: mcp.entity_service.list_graph_entries(user_id=user.id, limit=limit, offset=offset, internal=True),
             )
             collection_totals["entity"] = entity_total
             collection_returned["entity"] = len(entity_entries)
@@ -1143,7 +1143,7 @@ def register(mcp: FastMCP):
         project_entries = []
         if include_projects:
             project_entries, project_total = await _collect_entries(
-                lambda limit, offset: mcp.project_service.list_graph_entries(user_id=user.id, limit=limit, offset=offset),
+                lambda limit, offset: mcp.project_service.list_graph_entries(user_id=user.id, limit=limit, offset=offset, internal=True),
             )
             collection_totals["project"] = project_total
             collection_returned["project"] = len(project_entries)
@@ -1159,7 +1159,7 @@ def register(mcp: FastMCP):
         document_entries = []
         if include_documents:
             document_entries, document_total = await _collect_entries(
-                lambda limit, offset: mcp.document_service.list_graph_entries(user_id=user.id, project_id=scoped_project_id, limit=limit, offset=offset),
+                lambda limit, offset: mcp.document_service.list_graph_entries(user_id=user.id, project_id=scoped_project_id, limit=limit, offset=offset, internal=True),
             )
             collection_totals["document"] = document_total
             collection_returned["document"] = len(document_entries)
@@ -1175,7 +1175,7 @@ def register(mcp: FastMCP):
         code_artifact_entries = []
         if include_code_artifacts:
             code_artifact_entries, code_artifact_total = await _collect_entries(
-                lambda limit, offset: mcp.code_artifact_service.list_graph_entries(user_id=user.id, project_id=scoped_project_id, limit=limit, offset=offset),
+                lambda limit, offset: mcp.code_artifact_service.list_graph_entries(user_id=user.id, project_id=scoped_project_id, limit=limit, offset=offset, internal=True),
             )
             collection_totals["code_artifact"] = code_artifact_total
             collection_returned["code_artifact"] = len(code_artifact_entries)
@@ -1191,7 +1191,7 @@ def register(mcp: FastMCP):
         file_entries = []
         if include_files and getattr(mcp, "file_service", None):
             file_entries, file_total = await _collect_entries(
-                lambda limit, offset: mcp.file_service.list_graph_entries(user_id=user.id, project_id=scoped_project_id, limit=limit, offset=offset),
+                lambda limit, offset: mcp.file_service.list_graph_entries(user_id=user.id, project_id=scoped_project_id, limit=limit, offset=offset, internal=True),
             )
             collection_totals["file"] = file_total
             collection_returned["file"] = len(file_entries)
@@ -1207,7 +1207,7 @@ def register(mcp: FastMCP):
         skill_entries = []
         if include_skills and getattr(mcp, "skill_service", None):
             skill_entries, skill_total = await _collect_entries(
-                lambda limit, offset: mcp.skill_service.list_graph_entries(user_id=user.id, project_id=scoped_project_id, limit=limit, offset=offset),
+                lambda limit, offset: mcp.skill_service.list_graph_entries(user_id=user.id, project_id=scoped_project_id, limit=limit, offset=offset, internal=True),
             )
             collection_totals["skill"] = skill_total
             collection_returned["skill"] = len(skill_entries)

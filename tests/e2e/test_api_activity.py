@@ -1011,6 +1011,24 @@ class TestActivityGraphPatch:
         for event in graph_internal:
             assert "result_ids" not in event["snapshot"]
             assert "count" in event["snapshot"]
+        paginated_total = internal.json()["total"]
+
+        # The compact projection load records the same internal events.
+        compact = await http_client.get("/api/v1/graph?projection=compact")
+        assert compact.status_code == 200, compact.text
+        await wait_for_events()
+
+        internal = await http_client.get("/api/v1/activity?action=internal&limit=100")
+        assert internal.json()["total"] > paginated_total
+        graph_internal = [
+            e for e in internal.json()["events"]
+            if (e.get("metadata") or {}).get("limit") is not None
+            or "count" in (e.get("snapshot") or {})
+        ]
+        assert graph_internal
+        for event in graph_internal:
+            assert "result_ids" not in event["snapshot"]
+            assert "count" in event["snapshot"]
 
         # A genuine user search still records a queried event with ids.
         await http_client.post("/api/v1/memories/search", json={
