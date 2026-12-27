@@ -40,11 +40,13 @@
       };
     };
 
-    # The web UI this server can host, tracking the UI project's own main branch
-    # so the bundle served here follows the UI the project actually ships.
+    # The web UI this server can host, tracking the fork's integration branch
+    # (github:twstagg/forgetful-ui/integration/ui-all-contributors) on this
+    # deployment candidate, so the bundle served here follows the reviewed UI
+    # set the estate is tested against.
     # flake.lock records the commit that branch resolved to, so a given
     # evaluation is still reproducible; `nix flake update forgetful-ui` is the
-    # explicit step that moves it. There is no fork and no revision pin here.
+    # explicit step that moves it. There is no revision pin here.
     #
     # A flake rather than a plain source tree: the UI project builds its own
     # production bundle and asserts the shape of it, so this repository consumes
@@ -54,7 +56,7 @@
     # takes its repository and revision as build arguments; it does not read this
     # input, so the two must be moved together by whoever changes either.
     forgetful-ui = {
-      url = "github:ScottRBK/forgetful-ui/main";
+      url = "github:twstagg/forgetful-ui/integration/ui-all-contributors";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         flake-parts.follows = "flake-parts";
